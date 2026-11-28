@@ -459,6 +459,10 @@ nav button svg{transition:transform .25s cubic-bezier(.2,.9,.25,1.4)}nav button.
 .cmp .bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.cmp .bar i{display:block;height:100%;border-radius:99px;background:var(--muted)}
 .cmp .bar i.up{background:var(--good)}.cmp .bar i.dn{background:var(--bad)}.cmp b{text-align:right;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:no-preference){.sumhero .okc{animation:pin .5s cubic-bezier(.2,.9,.25,1.4) .1s both}.cmp .bar i{transform-origin:left;animation:growx .7s cubic-bezier(.2,.8,.2,1) .25s both}.ring2 circle:nth-of-type(2){animation:ringin .8s ease-out .2s both}.pr{animation:rise .4s cubic-bezier(.2,.8,.2,1) .15s both}}
+.alert{padding:14px;border-radius:16px;background:var(--bad);color:#fff;display:flex;flex-direction:column;gap:12px}
+.alert b{font-size:18px;font-weight:700;letter-spacing:-.01em;display:block}.alert .tag{color:inherit;opacity:.8;margin:0 0 2px}.alert .small{opacity:.92;margin-top:2px}
+.alert .btn{background:rgba(255,255,255,.2);color:#fff;min-height:44px}
+.alert.soft{background:rgba(255,69,58,.14);color:var(--ink);border-left:3px solid var(--bad);gap:2px}.alert.soft b{font-size:16px}
 </style>
 </head>
 <body>
@@ -1163,9 +1167,25 @@ function weekStrip(){
 function slRow(){const ld=logDay(today()),v=ld.sw?ld.sl:null,st=habStreak(d=>d.sw&&d.sl>=7);
   const sub=v?(v>=7?'7 horas o más':'Menos de 7 horas')+(st?' · racha '+st+' d':''):ld.hs?'Reloj sincronizado · sin sueño anoche':'Llega cuando corre el atajo';
   return `<div id="sl-row" class="sup ${v>=7?'on':''}"><span class="grow"><span class="t" style="font-weight:600">Sueño de anoche</span><br><span class="small muted">${sub}</span></span><span class="num" style="font-size:22px;white-space:nowrap">${v?fmtN(v)+' h':'—'}</span></div>`}
+/* Control de ayer: pregunta por lo que quedó sin anotar y empuja cuando la semana viene atrasada. */
+const PUSH=['Nadie lo va a hacer por vos. Hoy vas.','El físico que querés se arma los días que no tenés ganas.','Faltar una vez es un tropiezo; faltar dos seguidas ya es un hábito.','No hace falta motivación: hace falta ir igual.','Un entrenamiento flojo le gana a uno perfecto que no hiciste.','La constancia aburre, pero es lo único que funciona.','Cada día que faltás, el objetivo se aleja una semana.'];
+const pushLine=d=>PUSH[(pdate(d).getDate()+pdate(d).getMonth()*3)%PUSH.length];
+function ydayChecks(){const t=today(),y=addDays(t,-1),ly=logDay(y),out=[],p=profile()||{},a=attended(),f0=Object.keys(a).sort()[0];
+  const used=Object.keys(S.docs).some(k=>/^log_/.test(k)&&Object.keys((S.docs[k]||{}).d||{}).some(dd=>k.slice(4)+'-'+dd<y&&Object.keys(((S.docs[k].d[dd])||{}).s||{}).length));
+  supps().forEach(s=>{if((ly.s||{})[s.id]||(ly.sx||{})[s.id])return;if(!used&&!f0)return;out.push({k:'s',id:s.id,name:s.name})});
+  /* entrenamiento: ayer hábil (lun a sáb), sin registro, y ya se gastaron los días libres de la semana */
+  const wd=(pdate(y).getDay()+6)%7,goal=p.days||5;
+  if(f0&&f0<y&&wd<6&&!a[y]&&!ly.nt){const mon=monday(y);let miss=0;for(let i=0;i<=wd;i++)if(!a[addDays(mon,i)])miss++;if(miss>Math.max(0,6-goal))out.push({k:'w',miss})}
+  return out}
+function weekState(){const p=profile()||{},goal=p.days||5,mon=monday(today()),wc=weekCount(mon),av=availDays(),can=wc+av;return {goal,wc,av,can,behind:can<goal,tight:can===goal&&av>0&&wc<goal}}
 function vHoy(){
   const p=profile(),pr=program(),t=today(),act=active(),goal=p.days||5,wc=weekCount(monday(t)),wk=blockWeek(),ld=logDay(t);
   let h=head(fmtD(t,{weekday:'long',day:'numeric',month:'long'}),p.name?'Hola, '+String(p.name).trim().split(/\s+/)[0]:'Hola');
+  {const yc=ydayChecks(),ws=weekState(),yn=fmtD(addDays(t,-1),{weekday:'long'});
+   yc.forEach(c=>{if(c.k==='s')h+=`<div class="alert"><div><div class="tag">Sin anotar · ${esc(yn)}</div><b>¿Ayer tomaste la ${esc(c.name.split(' ')[0].toLowerCase())}?</b><div class="small">No quedó marcada. Si te olvidaste de anotarla, marcala; si no la tomaste, que no se repita hoy.</div></div><div class="row"><button class="btn grow" data-a="ysup" data-v="${esc(c.id)}" data-y="1">Sí, la tomé</button><button class="btn grow" data-a="ysup" data-v="${esc(c.id)}" data-y="0">No la tomé</button></div></div>`;
+     else h+=`<div class="alert"><div><div class="tag">Sin registro · ${esc(yn)}</div><b>Ayer no entrenaste</b><div class="small">${c.miss===2?'Ya van dos días sin ir esta semana.':'Van '+c.miss+' días sin ir esta semana.'} ${esc(pushLine(t))}</div></div><div class="row"><button class="btn grow" data-a="ywk" data-y="1">Sí fui, no lo anoté</button><button class="btn grow" data-a="ywk" data-y="0">No fui</button></div></div>`});
+   if(!act&&pr&&!attended()[t]&&Object.keys(attended()).length){if(ws.behind)h+=`<div class="alert soft"><b>Esta semana ya no llegás a los ${ws.goal}</b><div class="small">Llevás ${ws.wc} y ${ws.av===0?'no quedan días':ws.av===1?'queda 1 día':'quedan '+ws.av+' días'}. ${ws.av?'No regales también '+(ws.av===1?'este':'estos')+': '+esc(pushLine(t).toLowerCase()):'El lunes arrancás de cero y sin excusas.'}</div></div>`;
+     else if(ws.tight)h+=`<div class="alert soft"><b>Sin margen: tenés que ir ${ws.av===1?'hoy':'todos los días que quedan'}</b><div class="small">Llevás ${ws.wc} de ${ws.goal} y ${ws.av===1?'queda 1 día':'quedan '+ws.av+' días'}. ${esc(pushLine(t))}</div></div>`}}
   if(act){
     h+=`<div class="card hero"><div class="eyebrow">${Date.now()-(act.last||act.start)>90*6e4?'Quedó abierto · sin series hace '+Math.round((Date.now()-(act.last||act.start))/36e5)+' h':'Entrenamiento en curso'}</div><h2>${esc(dnm(act.dayName)[0])}</h2><div class="muted small">Empezó ${new Date(act.start).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})} · ${act.ex.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0)} series hechas</div><button class="btn inv block" data-a="resume">Continuar</button></div>`;
   }else if(pr){
@@ -1193,6 +1213,7 @@ function vHoy(){
   h+=`<div class="card"><div class="row between"><h3>Hábitos de hoy</h3><div class="row"><button class="btn sm ghost" data-a="yday">Ayer</button><button class="btn sm ghost" data-a="tab" data-v="perfil">Editar</button></div></div>`;
   supps().forEach(s=>{const on=(ld.s||{})[s.id],st=suppStreak(s.id);h+=`<button class="sup ${on?'on':''}" data-a="supp" data-v="${esc(s.id)}" aria-pressed="${on?'true':'false'}"><span class="box">${on?ICON.check:''}</span><span class="grow"><span class="t" style="font-weight:600">${esc(s.name)}</span> <span class="muted" style="white-space:nowrap">${esc(s.dose||'')}</span></span><span class="num stk">${st?st+' d':''}</span></button>`});
   {const st=habStreak(d=>d.pr);h+=`<button class="sup ${ld.pr?'on':''}" data-a="habpr" aria-pressed="${ld.pr?'true':'false'}"><span class="box">${ld.pr?ICON.check:''}</span><span class="grow"><span class="t" style="font-weight:600">Proteína</span><br><span class="small muted">En cada comida de hoy</span></span><span class="num stk">${st?st+' d':''}</span></button>`}
+  if(new Date().getHours()>=18){const pend=supps().filter(s=>!(ld.s||{})[s.id]);if(pend.length)h+=`<div class="note" style="color:var(--bad)"><b style="color:var(--bad)">Todavía no marcaste ${esc(pend.map(s=>s.name.split(' ')[0].toLowerCase()).join(' ni '))} hoy.</b> Tomala ahora, no la dejes para mañana.</div>`}
   h+=slRow();
   {let wk=0,kc=0;for(let i=0;i<7;i++){const l=logDay(addDays(monday(t),i));wk+=l.cd||0}const ta=acts(t).filter(a=>a.s!=='pesas');
    h+=`<div class="sup ${ta.length||ld.cd>0?'on':''}" style="flex-wrap:wrap"><span class="grow"><span class="t" style="font-weight:600">Deporte y cardio</span><br><span class="small muted">Semana: ${wk} min${ld.st?' · hoy '+Math.round(ld.st).toLocaleString('es-AR')+' pasos':''}${ld.kc?' · '+Math.round(ld.kc)+' kcal':''}</span></span><button class="btn sm" data-a="actadd">Agregar</button><div class="chips" style="flex:0 0 100%;margin-top:8px">${quickActs().map(q=>`<button class="chip" data-a="actquick" data-v="${q[0]}" data-m="${q[1]}">+ ${SPORT[q[0]][0]} ${q[1]} min</button>`).join('')}</div>${ta.length?`<div class="chips" style="flex:0 0 100%;margin-top:8px">${ta.map((a,ix)=>`<span class="chip on">${esc(actName(a))} · ${a.m} min${a.k?' · '+Math.round(a.k)+' kcal':''}${a.w?'':` <button data-a="actdel" data-v="${ix}" aria-label="Quitar" style="margin-left:6px;opacity:.7">×</button>`}</span>`).join('')}</div>`:''}</div>`}
@@ -1771,6 +1792,8 @@ const ACT={
   habpr(){setLogDay(today(),d=>{if(d.pr)delete d.pr;else d.pr=1});render()},
   hab(el){const k=el.dataset.k,v=+el.dataset.v;setLogDay(today(),d=>{let x=d[k];if(k==='sl'){x=x?x+v:(v>0?7:6.5);x=Math.max(0,Math.min(14,x))}else{x=Math.max(0,Math.min(300,(x||0)+v))}if(x)d[k]=x;else delete d[k]});const r=$('#sl-row');if(k==='sl'&&r){r.outerHTML=slRow();return}render()},
   yday(){UI.sheet={t:'yday'};renderSheet()},
+  ysup(el){const id=el.dataset.v,yes=el.dataset.y==='1';setLogDay(addDays(today(),-1),d=>{if(yes){d.s=d.s||{};d.s[id]=1}else{d.sx=d.sx||{};d.sx[id]=1}});toast(yes?'Anotada. La racha sigue.':'Anotado que no. Hoy no la saltees.');render()},
+  ywk(el){const yes=el.dataset.y==='1',y=addDays(today(),-1);if(yes){const t=pdate(y).getTime()+12*36e5;put('w_'+t,{date:y,start:t,end:t,dayName:'Asistencia',manual:true,ex:[]},0);toast('Asistencia de ayer registrada')}else{setLogDay(y,d=>{d.nt=1});toast('Anotado. '+pushLine(today()))}render()},
   adaptsee(){const ap=adaptPlan();if(!ap)return;UI.sheet={t:'adapt',plan:ap};renderSheet()},
   adaptok(){const ap=UI.sheet.plan;saveProgram(p=>{p.adapt={week:monday(today()),days:ap.days}});UI.sheet=null;renderSheet();toast('Semana adaptada lista');render()},
   adaptno(){saveProgram(p=>{p.adaptNo=monday(today())});render()},

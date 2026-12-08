@@ -860,14 +860,14 @@ const DS='Drop set en la última serie';
 const PRESET={
  fran:{name:'Mi rutina · 5 días',days:[
   ['Lunes · Piernas (cuádriceps) + antebrazos',[P('hack',3,6,8,180),P('prensa',3,8,10,150),P('ext_cuads',3,10,12,90),P('zancadas',3,8,10,120),P('gemelos_prensa',3,8,10,75),P('gemelos_sentado',4,8,10,75),P('muneca_flex',2,10,12,60),P('muneca_ext',2,8,10,60)]],
-  ['Martes · Tirón (espalda, trapecio, bíceps)',[P('dominadas',4,6,8,150),P('remo_maq_discos',3,8,10,150),P('remo_manc',3,10,12,120),P('encog_maquina',4,8,10,90),P('curl_barra',3,8,10,90),P('curl_martillo_incl',4,10,12,75)]],
+  ['Martes · Tirón (espalda, trapecio, bíceps)',[P('dominadas',4,6,8,150),P('remo_t',3,8,10,150),P('remo_maq_discos',3,10,12,120),P('encog_maquina',4,8,10,90),P('curl_barra',3,8,10,90),P('curl_martillo_incl',4,10,12,75)]],
   ['Miércoles · Empuje (pecho, hombros, tríceps)',[P('press_banca',4,6,8,180),P('press_incl_manc',4,8,10,150),P('press_militar',3,8,10,150),P('lat_manc',4,10,12,75),P('tri_triangulo',3,8,10,90),P('tri_sobre_cabeza',4,8,10,90)]],
   ['Jueves · Piernas (isquios)',[P('pm_rumano',4,6,8,180),P('curl_fem_acostado',3,10,12,90),P('hip_thrust',3,8,10,150),P('bulgara',3,8,10,120),P('gemelos_sentado',3,12,15,75),P('gemelos_prensa',4,12,15,75),P('muneca_flex',2,10,12,60),P('muneca_ext',2,8,10,60)]],
   ['Viernes · Empuje + tirón',[P('press_incl_barra',3,8,10,150),P('remo_barra',3,8,10,150),P('press_hombros_manc',3,10,12,120),P('jalon',3,10,12,120),P('lat_manc',3,10,12,75,{ss:1}),P('encog_maquina',3,10,12,75),P('curl_alt',4,10,12,75,{ss:1}),P('tri_cuerda',4,10,12,75)]]
  ]},
  franopt:{name:'Mi rutina optimizada · 5 días',days:[
   ['Lunes · Piernas (cuádriceps) + antebrazos',[P('hack',4,6,8,180),P('prensa',3,8,12,150),P('ext_cuads',4,10,15,90,{tec:DS}),P('curl_fem_acostado',3,10,12,90),P('gemelos_prensa',4,8,12,75),P('gemelos_sentado',2,10,15,60),P('muneca_flex',2,10,12,45,{ss:1}),P('muneca_ext',2,8,10,45)]],
-  ['Martes · Tirón (espalda, trapecio, bíceps)',[P('dominadas',4,6,10,150),P('remo_maq_discos',3,8,10,150),P('remo_manc',3,10,12,120),P('pajaros',3,12,20,60,{tec:DS}),P('encog_maquina',3,10,12,90),P('curl_predicador',3,8,10,90),P('curl_martillo_incl',3,10,12,75),P('crunch_maquina',3,10,15,60)]],
+  ['Martes · Tirón (espalda, trapecio, bíceps)',[P('dominadas',4,6,10,150),P('remo_t',3,8,10,150),P('remo_maq_discos',3,10,12,120),P('pajaros',3,12,20,60,{tec:DS}),P('encog_maquina',3,10,12,90),P('curl_predicador',3,8,10,90),P('curl_martillo_incl',3,10,12,75),P('crunch_maquina',3,10,15,60)]],
   ['Miércoles · Empuje (pecho, hombros, tríceps)',[P('press_banca',4,6,8,180),P('press_incl_manc',4,8,12,150),P('press_militar',3,8,10,150),P('cruce_poleas',3,12,15,75),P('lat_manc',4,12,15,60,{tec:DS}),P('tri_sobre_cabeza',4,10,12,90),P('tri_triangulo',2,10,12,75,{tec:DS})]],
   ['Jueves · Piernas (isquios)',[P('pm_rumano',4,6,8,180),P('curl_fem_acostado',3,10,12,90,{tec:DS}),P('hip_thrust',4,8,10,150),P('bulgara',3,8,10,120),P('gemelos_prensa',4,10,15,75),P('gemelos_sentado',2,12,15,60),P('elev_piernas',2,8,15,60),P('muneca_flex',2,10,12,45,{ss:1}),P('muneca_ext',2,8,10,45)]],
   ['Viernes · Empuje + tirón',[P('press_incl_barra',4,8,10,150),P('remo_barra',3,8,10,150),P('press_hombros_manc',2,10,12,120),P('jalon',3,10,12,120),P('lat_polea',3,12,15,60,{ss:1}),P('encog_maquina',3,10,12,60),P('curl_martillo',4,10,12,60,{ss:1}),P('tri_cuerda',4,10,12,60)]]
@@ -891,7 +891,7 @@ const PRESET={
 PRESET.franopt.name='Fase 1 · Base';
 const PLAN=[{k:'franopt',w:8,d:'Tu rutina con los ajustes que charlamos. Cargas medias y pesadas.'},{k:'fase2',w:8,d:'Mismos músculos y días, otras variantes: prensa primero, jalón, inclinado con barra, fondos, hip thrust pesado.'},{k:'fase3',w:8,d:'Vuelven tus ejercicios base con rangos de 10 a 20 reps y más drop sets.'}];
 const planIdx=()=>{const pr=program();return pr?PLAN.findIndex(x=>x.k===pr.preset):-1};
-function presetProgram(k,block){const p=PRESET[k];return {name:p.name,created:today(),block:block||0,focus:'equilibrado',preset:k,rev:5,byWeekday:true,days:p.days.map(([n,e])=>({id:uidx(),name:n.replace(WD,''),ex:fixOrder(clone(e).map(x=>(x.exId==='muneca_flex'&&(x.exId='muneca_flex_parado'),x)))})),next:0,deload:null,past:[]}}
+function presetProgram(k,block){const p=PRESET[k];return {name:p.name,created:today(),block:block||0,focus:'equilibrado',preset:k,rev:6,byWeekday:true,days:p.days.map(([n,e])=>({id:uidx(),name:n.replace(WD,''),ex:fixOrder(clone(e).map(x=>(x.exId==='muneca_flex'&&(x.exId='muneca_flex_parado'),x)))})),next:0,deload:null,past:[]}}
 const WD=/^(Lunes|Martes|Miércoles|Jueves|Viernes) · /;
 function adaptNow(){const pr=program(),ad=pr&&pr.adapt;return ad&&ad.week===monday(today())?ad:null}
 function weekDone(){const mon=monday(today()),done={};workouts().forEach(w=>{if(w.date>=mon&&w.dayId)done[w.dayId]=1});return done}
@@ -1059,18 +1059,25 @@ const involve=(id,m)=>{const d=ex(id);return d.m===m?1:(d.s||[]).indexOf(m)>=0?.
 function prefatW(w,exId){const m=ex(exId).m,list=w.ex||[],i=list.findIndex(e=>e.exId===exId);if(i<0)return 0;if(list[i].pf!=null)return list[i].pf;let n=0;for(let k=0;k<i;k++)n+=list[k].sets.length*involve(list[k].exId,m);return n}
 function prefatNow(a,ei){const m=ex(a.ex[ei].exId).m;let n=0;a.ex.forEach((e,k)=>{if(k!==ei)n+=e.sets.filter(x=>x.done).length*involve(e.exId,m)});return n}
 function histOf2(exId){const out=[];workouts().forEach(w=>(w.ex||[]).forEach(e=>{if(e.exId===exId&&e.sets&&e.sets.length)out.push({date:w.date,sets:e.sets,pf:prefatW(w,exId),ext:!!w.ext&&!!((w.extZ||'p')==='p'?LEGM:ARMM)[ex(exId).m]})}));return out}
-function suggest(exId,lo,hi,si,deload){
+function suggest(exId,lo,hi,si,deload,pfd){
   let h=histOf2(exId);if(!h.length)return null;
   /* Si la última sesión fue con las piernas cargadas por otro deporte y rindió menos, el objetivo se arma desde la sesión anterior. */
   if(h.length>=2&&(h[h.length-1].ext||h[h.length-1].pf-h[h.length-2].pf>=3)){const b=x=>Math.max(...x.sets.map(q=>e1rm(q[0],q[1])));if(b(h[h.length-1])<b(h[h.length-2]))h=h.slice(0,-1)}
   const last=h[h.length-1].sets,prev=last[Math.min(si,last.length-1)],inc=ex(exId).inc;
   if(deload)return {w:prev[0],r:Math.max(lo,prev[1]-2),top:false};
+  if(pfd>=3)return {w:prev[0],r:Math.max(1,Math.min(hi,prev[1])-(pfd>=6?2:1)),top:false,pre:true};
   if(ex(exId).bw&&last.every(s=>!s[0]))return {w:0,r:prev[1]+1,top:false,bwr:true};
   const top=last.every(s=>s[1]>=hi),easy=!top&&last.every(s=>s[2]!=null&&s[2]>=3),hard=last.every(s=>s[1]<lo)&&prev[0]-inc>0;
   if(top||easy)return {w:Math.round((prev[0]+inc)*100)/100,r:top?lo:Math.max(lo,prev[1]-1),top:true,easy};
   if(hard)return {w:Math.round((prev[0]-inc)*100)/100,r:lo,top:false,hard:true};
   return {w:prev[0],r:Math.min(hi,prev[1]+(prev[2]!=null&&prev[2]>=3?2:1)),top:false};
 }
+/* Objetivo de la sesión: si hoy llega más cargado que la última vez (por el orden), baja reps en vez de pedir más. */
+function sugS(a,ei,si){const e=a.ex[ei];if(a.deload)return suggest(e.exId,e.lo,e.hi,si,true);const h2=histOf2(e.exId),pfd=h2.length?(e.pf!=null?e.pf:prefatNow(a,ei))-h2[h2.length-1].pf:0;return suggest(e.exId,e.lo,e.hi,si,false,pfd)}
+/* Objetivo en vivo: reps esperadas en la serie si, con el peso w, según la última serie hecha hoy (reps + reserva), con ~10% menos por serie de fatiga y dejando 1 en reserva. */
+function liveT(e,si,w){let j=-1;for(let k=si-1;k>=0;k--)if(e.sets[k].done){j=k;break}if(j<0)return null;const p=e.sets[j],pw=num(p.w)||0,own=Math.round(num(p.r)||0)-(p.as?p.as.n:0),rir=p.as?0:Math.min(p.rir==null?1:p.rir,4);if(own<1)return null;
+  const rtf=own+rir,f=Math.pow(.9,si-j);let cap;if(ex(e.exId).bw&&!pw&&!w)cap=rtf*f;else{if(!(pw>0)||!(w>0))return null;cap=30*(pw*(1+rtf/30)/w-1)*f}
+  return {r:Math.max(1,Math.round(cap)-1),from:j}}
 function blockWeek(){const p=program();if(!p)return 1;return Math.floor((pdate(monday(today()))-pdate(monday(p.created)))/6048e5)+1}
 const isDeload=()=>{const p=program();return !!(p&&p.deload&&p.deload===monday(today()))};
 function weekCount(mon){const a=attended();let n=0;for(let i=0;i<7;i++)if(a[addDays(mon,i)])n++;return n}
@@ -1147,6 +1154,9 @@ function render(){
     if(mine)workouts().forEach(w=>{let ch=0;const n=clone(S.docs[w.id]);(n.ex||[]).forEach(e=>{if(e.exId==='remo_t'||e.exId==='encogimientos'||(e.exId==='curl_incl'&&w.date==='2026-12-04')){e.exId=M[e.exId];ch=1}});if(ch)put(w.id,n)});
     if(mine&&active()){const a=clone(active());a.ex.forEach(e=>{if(M[e.exId])e.exId=M[e.exId]});saveActive(a,true)}
     saveProgram(p=>{if(mine)p.days.forEach(d=>d.ex.forEach(e=>{if(M[e.exId])e.exId=M[e.exId]}));p.rev=5})}
+  if(S.mode!=='cargando'&&program()&&(program().rev||0)<6){const M={remo_maq_discos:'remo_t',remo_manc:'remo_maq_discos'},mine=/^fran/.test(program().preset||''),has=x=>x.some(e=>e.exId==='remo_maq_discos')&&x.some(e=>e.exId==='remo_manc');
+    if(mine)workouts().forEach(w=>{if(w.date!=='2026-12-04'||!has(w.ex||[]))return;const n=clone(S.docs[w.id]);n.ex.forEach(e=>{if(M[e.exId])e.exId=M[e.exId]});put(w.id,n)});
+    saveProgram(p=>{if(mine)p.days.forEach(d=>{if(has(d.ex))d.ex.forEach(e=>{if(M[e.exId])e.exId=M[e.exId]})});p.rev=6})}
   if(S.mode!=='cargando'&&program()&&program().days.some(d=>WD.test(d.name)))saveProgram(p=>p.days.forEach(d=>d.name=d.name.replace(WD,'')));
   keepAwake(UI.tab==='session'&&!!active());
   if(UI.tab==='session'&&active()){nav.style.display='none';main.innerHTML=vSession();tickTimer();renderSheet();return}
@@ -1256,7 +1266,7 @@ function vSession(){
   <div class="pbar" role="progressbar" aria-label="Series hechas" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${dn}"><i style="width:${tot?dn/tot*100:0}%"></i></div>
   <div style="flex:1;overflow-y:auto" id="sscroll"><div class="wrap">${a.ext?`<div class="hint" style="background:var(--warn-soft)">${a.ext>=2?`<b>Hoy con ${ZN[a.extZ||'p'][0]} doloridos.</b> Hacé una serie menos en cada ejercicio de esa zona, dejá 2 o 3 repeticiones en reserva y no subas pesos. Si un ejercicio duele (no el cansancio normal), cambialo.`:`<b>Hoy con ${ZN[a.extZ||'p'][0]} algo cansados.</b> Mantené los pesos de la última vez y no busques récords.`} Si salen menos reps, la app no lo toma como retroceso.</div>`:''}`;
   const rowHtml=(e,ei,si,lab)=>{const s=e.sets[si],d=ex(e.exId),hist=histOf(e.exId),last=hist.length?hist[hist.length-1]:null;let h='';
-      const sg=suggest(e.exId,e.lo,e.hi,si,a.deload),pv=last?last.sets[Math.min(si,last.sets.length-1)]:null;
+      const sg0r=sugS(a,ei,si),lt=s.done?null:liveT(e,si,num(s.w)??(sg0r?sg0r.w:null)),sg=lt&&sg0r?Object.assign({},sg0r,{r:lt.r}):lt?{w:num(s.w),r:lt.r}:sg0r,pv=last?last.sets[Math.min(si,last.sets.length-1)]:null;
       h+=`<div class="n">${lab||si+1}</div><div class="prev" style="white-space:normal;line-height:1.15">${s.done&&(s.g!=null||s.as)?(s.g==null?'':s.g?'<b style="color:var(--good)">Logrado</b>':'<b style="color:var(--warn)">No llegó</b>')+(s.as?`<br><span style="font-size:11.5px">${s.as.n} con ayuda</span>`:''):pv?fmtSet(pv).replace('×',' × '):'—'}</div>
       <div class="${s.done?'rowdone':''}"><input id="w-${ei}-${si}" inputmode="decimal" data-in="set" data-e="${ei}" data-s="${si}" data-k="w" value="${esc(s.w)}" placeholder="${sg?(sg.bwr?'—':fmtN(sg.w)):d.bw?'—':''}" aria-label="Peso serie ${si+1}"></div>
       <div class="${s.done?'rowdone':''}"><input id="r-${ei}-${si}" inputmode="numeric" data-in="set" data-e="${ei}" data-s="${si}" data-k="r" value="${esc(s.r)}" placeholder="${sg?sg.r:e.lo}" aria-label="Repeticiones serie ${si+1}"></div>
@@ -1273,7 +1283,7 @@ function vSession(){
   const curEx=a.ex.findIndex(e=>e.sets.some(x=>!x.done));
   a.ex.forEach((e,ei)=>{
     if(ei===skipEi)return;
-    const d=ex(e.exId),hist=histOf(e.exId),last=hist.length?hist[hist.length-1]:null,sg0=suggest(e.exId,e.lo,e.hi,0,a.deload);
+    const d=ex(e.exId),hist=histOf(e.exId),last=hist.length?hist[hist.length-1]:null,sg0=sugS(a,ei,0);
     const ssPrev=ei>0&&a.ex[ei-1].ss;
     if(e.ss&&a.ex[ei+1]){
       const b=a.ex[ei+1],db=ex(b.exId),allDone=e.sets.concat(b.sets).every(x=>x.done),n=Math.max(e.sets.length,b.sets.length);skipEi=ei+1;
@@ -1296,13 +1306,15 @@ function vSession(){
     if(e.sets.every(x=>x.done)&&UI.openEx!==ei&&!(UI.rirAsk&&UI.rirAsk.ei===ei)){h+=`<button class="card fold" id="ex-${ei}" data-a="exopen" data-e="${ei}" aria-label="Ver ${esc(d.n)}"><span class="ok">${ICON.check.replace('width="20" height="20"','width="16" height="16"')}</span><span class="grow"><span class="t" style="font-weight:600">${esc(d.n)}</span><br><span class="small muted">${e.sets.length?e.sets.map(x=>esc(x.w)+'×'+esc(x.r)).join(' · ')+(e.cut?' · cortado':''):'Salteado hoy'}</span></span><span class="muted">›</span></button>`;return}
     h+=`<div class="card ${ei===curEx?'cur':''}" id="ex-${ei}">${e.ss||ssPrev||e.tec?`<div class="chips">${e.ss?`<span class="chip on">Superserie con el siguiente</span>`:''}${ssPrev?`<span class="chip on">Superserie · 2.ª parte</span>`:''}${e.tec?`<span class="chip warn">${esc(e.tec)}</span>`:''}</div>`:''}<div class="exh"><div class="grow"><h3>${esc(dnm(d.n)[0])}</h3><div class="small muted"><b style="color:var(--ink);font-weight:600">${esc(d.eq)}</b>${dnm(d.n)[1]?' · '+esc(dnm(d.n)[1]):''} · ${e.sets.length} × ${e.lo}–${e.hi} · pausa ${mmss(restTier(e)[3])}–${mmss(restTier(e)[0])}</div></div><button class="btn sm" data-a="tech" data-v="${esc(e.exId)}">Técnica</button></div>${loadNote(e.exId)?`<div class="small loadn">${loadNote(e.exId)}</div>`:''}`;
     if(last&&!e.sets.some(x=>x.done)&&!a.deload){const h2=histOf2(e.exId),lp0=h2.length?h2[h2.length-1].pf:0,pn=prefatNow(a,ei),df=pn-lp0;
-      if(df>=3)h+=`<div class="small ordn">Hoy llegás con ${fmtN(pn)} series previas de ${MUSC[d.m].toLowerCase()} (la última vez, ${fmtN(lp0)}). Usá el mismo peso: sacar 1 o 2 reps menos es normal y no cuenta como retroceso.</div>`;
+      if(df>=3)h+=`<div class="small ordn">Hoy llegás con ${fmtN(pn)} series previas de ${MUSC[d.m].toLowerCase()} (la última vez, ${fmtN(lp0)}). Por eso el objetivo de hoy pide el mismo peso con 1 o 2 reps menos: no cuenta como retroceso.</div>`;
       else if(df<=-3&&ei===curEx)h+=`<div class="small ordn">Hoy lo hacés más descansado que la última vez (${fmtN(pn)} series previas contra ${fmtN(lp0)}). Mismo peso y buscá 1 o 2 reps más.</div>`}
     {const lp=lastPain(e.exId);if(lp&&!e.pain)h+=`<div class="hint" style="background:var(--warn-soft)"><b>La última vez marcaste una molestia ${['','leve','media','fuerte'][lp]} acá.</b> Arrancá con menos peso y, si vuelve, cambiá el ejercicio.</div>`}
-    if(a.deload)h+='<div class="goal"><div class="tag">Semana de descarga</div><b>Mismo peso, menos series</b><span class="small muted">Dejá 3 o 4 reps sin hacer</span></div>';
+    const nxi=e.sets.findIndex(x=>!x.done),ltN=!a.deload&&nxi>0?liveT(e,nxi,num(e.sets[nxi].w)):null;
+    if(ltN){const pj=e.sets[ltN.from];h+=`<div class="goal live"><div class="tag">Ajustado a cómo venís hoy</div><b>Serie ${nxi+1}: ${num(e.sets[nxi].w)?fmtN(num(e.sets[nxi].w))+' kg × ':''}${ltN.r} reps</b><span class="small muted">Sale de tu serie ${ltN.from+1} (${num(pj.w)?esc(pj.w)+'×':''}${esc(pj.r)}${pj.rir!=null?', con '+(pj.rir>=4?'4+':pj.rir)+' en reserva':''}). Si cambiás el peso, se recalcula.</span></div>`}
+    else if(a.deload)h+='<div class="goal"><div class="tag">Semana de descarga</div><b>Mismo peso, menos series</b><span class="small muted">Dejá 3 o 4 reps sin hacer</span></div>';
     else if(sg0&&sg0.top)h+=`<div class="goal up"><div class="tag">Objetivo de hoy</div><b>Subí a ${fmtN(sg0.w)} kg × ${sg0.r}</b><span class="small muted">${sg0.easy?'La última vez te sobraron 3 o más reps':'La última vez llegaste a '+e.hi+' en todas'}</span></div>`;
     else if(sg0&&sg0.hard)h+=`<div class="goal"><div class="tag">Objetivo de hoy</div><b>Bajá a ${fmtN(sg0.w)} kg</b><span class="small muted">La última vez no llegaste a ${e.lo} reps en ninguna serie</span></div>`;
-    else if(sg0){const tg=e.sets.map((_,k)=>suggest(e.exId,e.lo,e.hi,k,false)),same=tg.every(t=>t.w===tg[0].w);
+    else if(sg0){const tg=e.sets.map((_,k)=>sugS(a,ei,k)),same=tg.every(t=>t.w===tg[0].w);
       h+=`<div class="goal"><div class="tag">Objetivo de hoy</div><b>${tg[0].bwr?'Sin lastre × '+tg.map(t=>t.r).join(', '):same?fmtN(tg[0].w)+' kg × '+tg.map(t=>t.r).join(', '):tg.map(t=>fmtN(t.w)+'×'+t.r).join(' · ')}</b><span class="small muted">Última vez: ${last.sets.map(x=>x[1]+(x[3]?' (+'+x[3]+' con ayuda)':'')).join(', ')} reps</span></div>`}
     else h+=`<div class="goal"><div class="tag">Primera vez</div><b>Buscá un peso para ${e.lo}–${e.hi} reps</b><span class="small muted">Que te queden 1 o 2 sin hacer</span></div>`;
     {const fs=e.sets[0];if(!e.sets.some(x=>x.done))h+=warmBlock(a,e,ei,num(fs.w)??(sg0?sg0.w:(last?last.sets[0][0]:null)))}
@@ -1633,7 +1645,7 @@ function shGo(st){const d=dayAt(st.i),n=d.ex.reduce((x,e)=>x+e.sets,0),dl=isDelo
   return {title:'¿Empezamos?',html:`<div class="goal"><div class="tag">${dl?'Semana de descarga':'Entrenamiento de hoy'}</div><b>${esc(dnm(d.name)[0])}</b><span class="small muted">${dnm(d.name)[1]?esc(dnm(d.name)[1])+' · ':''}${d.ex.length} ejercicios · unos ${mins} min</span></div>
     <div class="row"><button class="btn grow" data-a="close">Todavía no</button><button class="btn grow primary" data-a="go">Empezar</button></div>`}}
 function shExOpts(st){const e=active().ex[st.ei],o=(f,t,d,c)=>`<button class="li" data-a="exopt" data-v="${f}" data-e="${st.ei}"><span class="grow"><span class="t" ${c?'style="color:var(--bad)"':''}>${t}</span><br><span class="small muted">${d}</span></span><span class="muted">›</span></button>`;
-  return {title:dnm(ex(e.exId).n)[0],html:`<div class="list">${e.sets.some(x=>!x.done)?o('later','Está ocupada: lo hago después','Lo paso al final de hoy')+o('cut',e.sets.some(x=>x.done)?'No hago más series de este':'Hoy no lo hago','Se guarda lo hecho; no cuenta como retroceso'):''}${o('addset','Agregar una serie','Queda con el mismo peso que la última')}${e.sets.length>1?o('delset','Quitar la última serie','Ahora tiene '+e.sets.length):''}${GRIP[e.exId]?o('grip2',HAM[e.exId]?'Lo hago con palma arriba':'Lo hago con agarre martillo','Cambia el agarre y queda para la próxima'):''}${o('swap','Cambiar el ejercicio','Por otro del mismo músculo')}${o('pain',e.pain?'Cambiar la molestia marcada':'Me molesta o me duele','Queda anotado para la próxima vez',1)}${o('finish','Estoy muy cansado: termino acá','Guarda el entrenamiento con lo que hiciste')}</div>`}}
+  return {title:dnm(ex(e.exId).n)[0],html:`<div class="list">${e.sets.some(x=>!x.done)&&st.ei>active().ex.findIndex(x=>x.sets.some(y=>!y.done))&&!(st.ei>0&&active().ex[st.ei-1].ss&&st.ei-1===active().ex.findIndex(x=>x.sets.some(y=>!y.done)))?o('now','Lo hago ahora','Lo subo para hacerlo ya; el resto queda después'):''}${e.sets.some(x=>!x.done)?o('later','Está ocupada: lo hago después','Lo paso al final de hoy')+o('cut',e.sets.some(x=>x.done)?'No hago más series de este':'Hoy no lo hago','Se guarda lo hecho; no cuenta como retroceso'):''}${o('addset','Agregar una serie','Queda con el mismo peso que la última')}${e.sets.length>1?o('delset','Quitar la última serie','Ahora tiene '+e.sets.length):''}${GRIP[e.exId]?o('grip2',HAM[e.exId]?'Lo hago con palma arriba':'Lo hago con agarre martillo','Cambia el agarre y queda para la próxima'):''}${o('swap','Cambiar el ejercicio','Por otro del mismo músculo')}${o('pain',e.pain?'Cambiar la molestia marcada':'Me molesta o me duele','Queda anotado para la próxima vez',1)}${o('finish','Estoy muy cansado: termino acá','Guarda el entrenamiento con lo que hiciste')}</div>`}}
 function shYday(){const y=addDays(today(),-1),ld=logDay(y),ta=acts(y).filter(a=>a.s!=='pesas');
   return {title:'Ayer, '+fmtD(y,{weekday:'long',day:'numeric'}),html:`<div class="small muted">Marcá lo que hiciste y te olvidaste de anotar.</div>
     ${supps().map(s=>{const on=(ld.s||{})[s.id];return `<button class="sup ${on?'on':''}" data-a="suppy" data-v="${esc(s.id)}" aria-pressed="${on?'true':'false'}"><span class="box">${on?ICON.check:''}</span><span class="grow"><span class="t" style="font-weight:600">${esc(s.name)}</span> <span class="muted">${esc(s.dose||'')}</span></span></button>`}).join('')}
@@ -1742,7 +1754,7 @@ const ACT={
       const wi=$('#w-'+ei+'-'+si),ri=$('#r-'+ei+'-'+si);
       const w=num(wi.value)??num(wi.placeholder)??(ex(e.exId).bw?0:null),r=num(ri.value)??num(ri.placeholder);
       if(w==null||!r){toast('Cargá el peso y las repeticiones de la serie');(w==null?wi:ri).focus();return}
-      const sg=a.deload?null:suggest(e.exId,e.lo,e.hi,si,false);
+      const lt0=a.deload?null:liveT(e,si,w),sg=a.deload?null:lt0?{w:w,r:lt0.r}:sugS(a,ei,si);
       if(sg){s.gw=sg.w;s.gr=sg.r;s.g=e1rm(w,Math.round(r))>=e1rm(sg.w,sg.r)-1e-6?1:0}
       s.w=fmtN(w);s.r=String(Math.round(r));s.done=true;
       for(let k=si+1;k<e.sets.length;k++)if(!e.sets[k].done&&(e.sets[k].w===''||e.sets[k].auto)){e.sets[k].w=s.w;e.sets[k].auto=1}
@@ -1765,6 +1777,8 @@ const ACT={
   progm(el){UI.progM=el.dataset.v;render()},
   recall(){UI.recAll=true;render()},
   addset(el){const a=clone(active()),e=a.ex[+el.dataset.e],l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:'',r:'',done:false});saveActive(a,true);keepScroll(render)},
+  now(el){const a=clone(active());let ei=+el.dataset.e;if(ei>0&&a.ex[ei-1].ss)ei--;const to=a.ex.findIndex(x=>x.sets.some(y=>!y.done));if(to<0||to>=ei)return;const n=a.ex[ei].ss&&a.ex[ei+1]?2:1,ids=a.ex.map((_,i)=>i),mv=ids.splice(ei,n);ids.splice(to,0,...mv);const blk=a.ex.splice(ei,n);a.ex.splice(to,0,...blk);
+    const map=o=>o==null||o<0?o:ids.indexOf(o);if(UI.timer)UI.timer.ei=map(UI.timer.ei);if(UI.rirAsk)UI.rirAsk.ei=map(UI.rirAsk.ei);UI.openEx=map(UI.openEx);UI.warm=-1;saveActive(a,true);toast('Listo, va ahora');render();const c=$('#ex-'+to);if(c)try{c.scrollIntoView({behavior:'smooth',block:'start'})}catch(_){}},
   later(el){const a=clone(active());let ei=+el.dataset.e;if(ei>0&&a.ex[ei-1].ss)ei--;const n=a.ex[ei].ss&&a.ex[ei+1]?2:1,ids=a.ex.map((_,i)=>i),mv=ids.splice(ei,n);ids.push(...mv);const blk=a.ex.splice(ei,n);a.ex.push(...blk);
     const map=o=>o==null||o<0?o:ids.indexOf(o);if(UI.timer)UI.timer.ei=map(UI.timer.ei);if(UI.rirAsk)UI.rirAsk.ei=map(UI.rirAsk.ei);UI.openEx=map(UI.openEx);UI.warm=-1;saveActive(a,true);toast('Lo dejé para el final');render()},
   cut(el){const a=clone(active()),ei=+el.dataset.e,e=a.ex[ei];e.sets=e.sets.filter(x=>x.done);e.cut=1;if(UI.rirAsk&&UI.rirAsk.ei===ei&&!e.sets[UI.rirAsk.si])UI.rirAsk=null;saveActive(a,true);toast(e.sets.length?'Listo, cortado acá':'Salteado por hoy');keepScroll(render)},
@@ -1881,7 +1895,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{
   const el=ev.target,k=el.dataset&&el.dataset.in;if(!k)return;
-  if(k==='set'){const a=clone(active()),x=a.ex[+el.dataset.e].sets[+el.dataset.s];x[el.dataset.k]=el.value;if(el.dataset.k==='w')delete x.auto;saveActive(a)}
+  if(k==='set'){const a=clone(active()),x=a.ex[+el.dataset.e].sets[+el.dataset.s];x[el.dataset.k]=el.value;if(el.dataset.k==='w')delete x.auto;saveActive(a);if(el.dataset.k==='w'&&!x.done){const ei=+el.dataset.e,si=+el.dataset.s,lt=liveT(a.ex[ei],si,num(el.value)),ri=$('#r-'+ei+'-'+si);if(lt&&ri){ri.placeholder=lt.r;const g=$('#ex-'+ei+' .goal.live b');if(g&&a.ex[ei].sets.findIndex(y=>!y.done)===si)g.textContent='Serie '+(si+1)+': '+fmtN(num(el.value))+' kg × '+lt.r+' reps'}}}
   else if(k==='note'){const a=clone(active());a.note=el.value;saveActive(a)}
   else if(k==='libq'){UI.libQ=el.value;const q=UI.libQ.trim().toLowerCase();$('#lib-list').innerHTML=libList(allEx().filter(e=>(!UI.libM||e.m===UI.libM)&&(!q||e.n.toLowerCase().includes(q))).sort((a,b)=>a.n.localeCompare(b.n)))}
   else if(k==='pickq'){UI.sheet.q=el.value;const s=UI.sheet,q=el.value.toLowerCase();$('#pk-list').innerHTML=pickList(allEx().filter(e=>(!s.m||e.m===s.m)&&(!q||e.n.toLowerCase().includes(q))).sort((a,b)=>a.n.localeCompare(b.n)))}

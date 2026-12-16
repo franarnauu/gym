@@ -1174,6 +1174,9 @@ function prefatW(w,exId){const m=ex(exId).m,list=w.ex||[],i=list.findIndex(e=>e.
 function prefatNow(a,ei){const m=ex(a.ex[ei].exId).m;let n=0;a.ex.forEach((e,k)=>{if(k!==ei)n+=e.sets.filter(x=>x.done).length*involve(e.exId,m)});return n}
 function histOf2(exId){const out=[],hm=atHome();workouts().forEach(w=>!!w.home===hm&&(w.ex||[]).forEach(e=>{if(e.exId===exId&&e.sets&&e.sets.length)out.push({date:w.date,sets:e.sets,pf:prefatW(w,exId),ext:!!w.ext&&!!((w.extZ||'p')==='p'?LEGM:ARMM)[ex(exId).m]})}));return out}
 /* Si la última vez alguna serie posterior fue más pesada que la primera, se rearma: primera serie con el máximo peso que entra en el rango y de ahí para abajo. */
+function incW(exId,w,dir){const d=ex(exId);if(d.eq==='Mancuernas'&&!atHome()){if(dir<0?w>10:w>=10)return 2.5;if(!(dir<0)&&w+d.inc>10)return Math.max(d.inc,10-w)||2.5;return d.inc}
+  if(SIDE[exId])return 1.25;if(PLATEM[exId]||barOf(exId))return Math.max(2.5,Math.round(d.inc/2.5)*2.5);return d.inc}
+function snapW(exId,w){const d=ex(exId);if(!(w>0))return w;if(d.eq==='Mancuernas'&&!atHome())return w>=10?Math.round(w/2.5)*2.5:w;if(SIDE[exId])return Math.round(w/1.25)*1.25;if(PLATEM[exId]||barOf(exId)){const b=barOf(exId)||0;return Math.max(b,b+Math.round((w-b)/2.5)*2.5)}return w}
 function planTop(last,lo,hi,inc,n){if(!(last[0][0]>0)||!last.some((x,k)=>k>0&&x[0]>last[0][0]))return null;
   const e1=Math.max(...last.map(x=>x[0]*(1+(x[1]+Math.min(x[2]==null?1:x[2],2))/30))),fl=v=>Math.max(inc,Math.floor(v/inc+1e-6)*inc),out=[];let W=fl(e1/(1+(lo+1)/30));
   for(let k=0;k<n;k++){const c=e1*Math.pow(.95,k),rAt=w=>Math.round(30*(c/w-1))-1;let w=k?out[k-1].w:W;while(k&&rAt(w)<lo&&w-inc>0)w=Math.round((w-inc)*100)/100;out.push({w,r:Math.max(lo,Math.min(hi,rAt(w))),top:false,plan:true})}return out}
@@ -1181,7 +1184,7 @@ function suggest(exId,lo,hi,si,deload,pfd){
   let h=histOf2(exId);if(!h.length)return null;
   /* Si la última sesión fue con las piernas cargadas por otro deporte y rindió menos, el objetivo se arma desde la sesión anterior. */
   if(h.length>=2&&(h[h.length-1].ext||h[h.length-1].pf-h[h.length-2].pf>=3)){const b=x=>Math.max(...x.sets.map(q=>e1rm(q[0],q[1])));if(b(h[h.length-1])<b(h[h.length-2]))h=h.slice(0,-1)}
-  const last=h[h.length-1].sets,prev=last[Math.min(si,last.length-1)],inc=ex(exId).inc;
+  const last=h[h.length-1].sets,prev=last[Math.min(si,last.length-1)],inc=incW(exId,prev[0],1);
   if(deload)return {w:prev[0],r:Math.max(lo,prev[1]-2),top:false};
   const pl=deload||ex(exId).bw?null:planTop(last,lo,hi,inc,Math.max(si+1,last.length));if(pl){const q=pl[si];return pfd>=3?Object.assign({},q,{r:Math.max(1,q.r-(pfd>=6?2:1)),pre:true}):q}
   if(pfd>=3)return {w:prev[0],r:Math.max(1,Math.min(hi,prev[1])-(pfd>=6?2:1)),top:false,pre:true};
@@ -1192,7 +1195,7 @@ function suggest(exId,lo,hi,si,deload,pfd){
   return {w:prev[0],r:Math.min(hi,prev[1]+(prev[2]!=null&&prev[2]>=3?2:1)),top:false};
 }
 /* Objetivo de la sesión: si hoy llega más cargado que la última vez (por el orden), baja reps en vez de pedir más. */
-function sugS(a,ei,si){const e=a.ex[ei];if(a.deload)return suggest(e.exId,e.lo,e.hi,si,true);const h2=histOf2(e.exId),pfd=h2.length?(e.pf!=null?e.pf:prefatNow(a,ei))-h2[h2.length-1].pf:0;return suggest(e.exId,e.lo,e.hi,si,false,pfd)}
+function sugS(a,ei,si){const e=a.ex[ei];if(a.deload)return suggest(e.exId,e.lo,e.hi,si,true);const h2=histOf2(e.exId),pfd=h2.length?(e.pf!=null?e.pf:prefatNow(a,ei))-h2[h2.length-1].pf:0;const g=suggest(e.exId,e.lo,e.hi,si,false,pfd);if(g&&g.w>0&&!g.bwr){const w=snapW(e.exId,g.w);if(w!==g.w)return Object.assign({},g,{w})}return g}
 /* Objetivo en vivo: reps esperadas en la serie si, con el peso w, según la última serie hecha hoy (reps + reserva), con ~10% menos por serie de fatiga y dejando 1 en reserva. */
 function liveT(e,si,w){let j=-1;for(let k=si-1;k>=0;k--)if(e.sets[k].done){j=k;break}if(j<0)return null;const p=e.sets[j],pw=num(p.w)||0,own=Math.round(num(p.r)||0)-(p.as?p.as.n:0),rir=p.as?0:Math.min(p.rir==null?1:p.rir,4);if(own<1)return null;
   const rtf=own+rir,f=Math.pow(.9,si-j);let cap;if(ex(e.exId).bw&&!pw&&!w)cap=rtf*f;else{if(!(pw>0)||!(w>0))return null;cap=30*(pw*(1+rtf/30)/w-1)*f}
@@ -1236,7 +1239,7 @@ const loaded=id=>ex(id).eq==='Barra'||!!PLATEM[id];
 function loadNote(id){const b=atHome()?0:barOf(id);return b?'Anotá el total: barra '+(BARZ[id]?'corta/Z':'olímpica')+' ('+fmtN(b)+' kg) + discos':atHome()?'En casa el peso es opcional':SIDE[id]?'Anotá los discos de un solo lado (lo mismo en cada brazo)':ex(id).eq==='Mancuernas'?'Anotá el peso de una sola mancuerna':PLATEM[id]?'Anotá solo los discos que cargás':''}
 /* Junta los ejercicios que usan la misma máquina para no armar y desarmar dos veces. */
 function fixOrder(exs){for(let i=0;i<exs.length;i++){const st=STN[exs[i].exId];if(!st||exs[i].ss)continue;let at=i+1;for(let j=i+1;j<exs.length;j++){if(STN[exs[j].exId]!==st)continue;if(exs[j].ss||(j>0&&exs[j-1].ss))continue;if(j!==at){const [m]=exs.splice(j,1);exs.splice(at,0,m)}at++}}return exs}
-function platesFor(total,barKg){const bar=barKg||(profile()||{}).bar||20;let side=(total-bar)/2;if(!(side>0))return null;const out=[];[25,20,15,10,5,2.5,1.25].forEach(p=>{while(side>=p-1e-9){out.push(p);side-=p}});return side>0.01?null:out}
+function platesFor(total,barKg){const bar=barKg||(profile()||{}).bar||20;let side=(total-bar)/2;if(!(side>0))return null;const out=[];[20,10,5,2.5,1.25].forEach(p=>{while(side>=p-1e-9){out.push(p);side-=p}});return side>0.01?null:out}
 
 /* ============ fotos de progreso: quedan solo en este dispositivo ============ */
 const MEAS=[['brazo','Brazo'],['pecho','Pecho'],['cintura','Cintura'],['muslo','Muslo']];
@@ -1574,7 +1577,7 @@ function restTier(e){const b=e.rest||90;return b>=120?[180,150,120,90]:b>=75?[12
 /* Si una serie salió muy fácil o muy pesada, propone otro peso para las que faltan (rango medio con 1 rep en reserva). */
 function nextWeight(e,st){const d=ex(e.exId),w=num(st.w),r=Math.round(num(st.r)||0),rir=st.rir;if(d.bw||st.as||rir==null||!(w>0)||!r)return null;
   const up=(r>e.hi&&rir>=1)||(r>=e.hi&&rir>=2),down=r<e.lo&&rir<=1;if(!up&&!down)return null;
-  const mid=Math.round((e.lo+e.hi)/2),step=Math.max(d.inc||2.5,PLATEM[e.exId]||d.eq==='Barra'?5:1),raw=w*(1+(r+Math.min(rir,4))/30)/(1+(mid+1)/30);
+  const mid=Math.round((e.lo+e.hi)/2),step=Math.max(d.inc||2.5,PLATEM[e.exId]||d.eq==='Barra'?5:1,d.eq==='Mancuernas'&&!atHome()&&w>=10?2.5:0),raw=w*(1+(r+Math.min(rir,4))/30)/(1+(mid+1)/30);
   let n=Math.round(raw/step)*step;if(up)n=Math.max(n,w+step);else n=Math.min(n,w-step);return n>0&&n!==w?{w:n,up}:null}
 function adjustNext(a,ei,si){const e=a.ex[ei],st=e.sets[si],nw=nextWeight(e,st);if(nw){st.sug=nw.w;st.sugUp=nw.up?1:0}else{delete st.sug;delete st.sugUp}
   for(let k=si+1;k<e.sets.length;k++){const x=e.sets[k];if(!x.done&&(x.w===''||x.auto)){x.w=fmtN(nw?nw.w:num(st.w));x.auto=1}}}
@@ -1960,7 +1963,7 @@ const ACT={
   minimize(){UI.tab='hoy';render()},
   viewlist(){UI.listView=1;render()},
   viewfoc(){UI.listView=0;UI.openEx=null;render()},
-  step(el){const a=clone(active()),ei=+el.dataset.e,si=+el.dataset.s,k=el.dataset.k,s=a.ex[ei]&&a.ex[ei].sets[si],inp=$('#'+k+'-'+ei+'-'+si);if(!s||s.done||!inp)return;const cur=num(inp.value)??num(inp.placeholder)??0,d=ex(a.ex[ei].exId),sz=k==='w'?(d.eq==='Mancuernas'&&d.inc<2.5?2.5:d.inc):1,v=Math.max(k==='r'?1:0,Math.round((cur+(+el.dataset.v)*sz)*100)/100);s[k]=String(v).replace('.',',');if(k==='w')delete s.auto;saveActive(a,true);keepScroll(render)},
+  step(el){const a=clone(active()),ei=+el.dataset.e,si=+el.dataset.s,k=el.dataset.k,s=a.ex[ei]&&a.ex[ei].sets[si],inp=$('#'+k+'-'+ei+'-'+si);if(!s||s.done||!inp)return;const cur=num(inp.value)??num(inp.placeholder)??0,d=ex(a.ex[ei].exId),sz=k==='w'?incW(a.ex[ei].exId,cur,+el.dataset.v):1,v=Math.max(k==='r'?1:0,Math.round((cur+(+el.dataset.v)*sz)*100)/100);s[k]=String(v).replace('.',',');if(k==='w')delete s.auto;saveActive(a,true);keepScroll(render)},
   chk(el){
     const a=clone(active()),ei=+el.dataset.e,si=+el.dataset.s,e=a.ex[ei],s=e.sets[si];
     if(!s.done){

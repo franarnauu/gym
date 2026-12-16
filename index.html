@@ -934,7 +934,7 @@ const PRESET={
 PRESET.franopt.name='Fase 1 · Base';
 const PLAN=[{k:'franopt',w:8,d:'Tu rutina con los ajustes que charlamos. Cargas medias y pesadas.'},{k:'fase2',w:8,d:'Mismos músculos y días, otras variantes: prensa primero, jalón, inclinado con barra, fondos, hip thrust pesado.'},{k:'fase3',w:8,d:'Vuelven tus ejercicios base con rangos de 10 a 20 reps y más drop sets.'}];
 const planIdx=()=>{const pr=program();return pr?PLAN.findIndex(x=>x.k===pr.preset):-1};
-function presetProgram(k,block){const p=PRESET[k];return {name:p.name,created:today(),block:block||0,focus:'equilibrado',preset:k,rev:10,byWeekday:true,days:p.days.map(([n,e])=>({id:uidx(),name:n.replace(WD,''),ex:fixOrder(clone(e).map(x=>(x.exId==='muneca_flex'&&(x.exId='muneca_flex_parado'),x)))})),next:0,deload:null,past:[]}}
+function presetProgram(k,block){const p=PRESET[k];return {name:p.name,created:today(),block:block||0,focus:'equilibrado',preset:k,rev:11,byWeekday:true,days:p.days.map(([n,e])=>({id:uidx(),name:n.replace(WD,''),ex:fixOrder(clone(e).map(x=>(x.exId==='muneca_flex'&&(x.exId='muneca_flex_parado'),x)))})),next:0,deload:null,past:[]}}
 const WD=/^(Lunes|Martes|Miércoles|Jueves|Viernes) · /;
 function adaptNow(){const pr=program(),ad=pr&&pr.adapt;return ad&&ad.week===monday(today())?ad:null}
 function weekDone(){const mon=monday(today()),done={};workouts().forEach(w=>{if(w.date>=mon&&w.dayId)done[w.dayId]=1});return done}
@@ -1236,6 +1236,7 @@ function render(){
     if(mine){workouts().forEach(w=>{if(w.date==='2026-12-12'&&!w.home){const n=clone(S.docs[w.id]);n.home=1;put(w.id,n)}});if(active()){const a=clone(active());if(a.ex.filter(e=>!e.sets.some(x=>x.done)).map(f).some(Boolean))saveActive(a,true)}}
     saveProgram(p=>{if(mine)p.days.forEach(d=>d.ex.forEach(f));p.rev=9})}
   if(S.mode!=='cargando'&&program()&&(program().rev||0)<10){const pf=profile();if(pf&&Array.isArray(pf.supps)&&!pf.supps.some(x=>x.id==='prote')){const n=clone(pf);n.supps.push({id:'prote',name:'Proteína en 3 comidas',dose:'',note:'Carne, pollo, huevos, lácteos o legumbres en 3 comidas del día'});put('profile',n,0)}saveProgram(p=>{p.rev=10})}
+  if(S.mode!=='cargando'&&program()&&(program().rev||0)<11){const pf=profile();if(pf&&/^fran/.test(program().preset||'')&&(!pf.chk||!pf.chk.start||pf.chk.start<'2026-12-21')){const n=clone(pf);n.chk={start:'2026-12-21',every:(pf.chk&&pf.chk.every)||14};put('profile',n,0)}saveProgram(p=>{p.rev=11})}
   if(S.mode!=='cargando'&&program()&&program().days.some(d=>WD.test(d.name)))saveProgram(p=>p.days.forEach(d=>d.name=d.name.replace(WD,'')));
   keepAwake(UI.tab==='session'&&!!active());
   if(UI.tab==='session'&&active()){nav.style.display='none';main.innerHTML=vSession();tickTimer();renderSheet();return}

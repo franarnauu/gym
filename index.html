@@ -1174,9 +1174,9 @@ function prefatW(w,exId){const m=ex(exId).m,list=w.ex||[],i=list.findIndex(e=>e.
 function prefatNow(a,ei){const m=ex(a.ex[ei].exId).m;let n=0;a.ex.forEach((e,k)=>{if(k!==ei)n+=e.sets.filter(x=>x.done).length*involve(e.exId,m)});return n}
 function histOf2(exId){const out=[],hm=atHome();workouts().forEach(w=>!!w.home===hm&&(w.ex||[]).forEach(e=>{if(e.exId===exId&&e.sets&&e.sets.length)out.push({date:w.date,sets:e.sets,pf:prefatW(w,exId),ext:!!w.ext&&!!((w.extZ||'p')==='p'?LEGM:ARMM)[ex(exId).m]})}));return out}
 /* Si la última vez alguna serie posterior fue más pesada que la primera, se rearma: primera serie con el máximo peso que entra en el rango y de ahí para abajo. */
-function incW(exId,w,dir){const d=ex(exId);if(d.eq==='Mancuernas'&&!atHome()){if(dir<0?w>10:w>=10)return 2.5;if(!(dir<0)&&w+d.inc>10)return Math.max(d.inc,10-w)||2.5;return d.inc}
+function incW(exId,w,dir){const d=ex(exId);if(d.eq==='Mancuernas'&&!atHome()){if(dir<0?w>10:w>=10)return 2.5;return 1}
   if(SIDE[exId])return 1.25;if(PLATEM[exId]||barOf(exId))return Math.max(2.5,Math.round(d.inc/2.5)*2.5);return d.inc}
-function snapW(exId,w){const d=ex(exId);if(!(w>0))return w;if(d.eq==='Mancuernas'&&!atHome())return w>=10?Math.round(w/2.5)*2.5:w;if(SIDE[exId])return Math.round(w/1.25)*1.25;if(PLATEM[exId]||barOf(exId)){const b=barOf(exId)||0;return Math.max(b,b+Math.round((w-b)/2.5)*2.5)}return w}
+function snapW(exId,w){const d=ex(exId);if(!(w>0))return w;if(d.eq==='Mancuernas'&&!atHome())return w>=10?Math.round(w/2.5)*2.5:Math.max(1,Math.round(w));if(SIDE[exId])return Math.round(w/1.25)*1.25;if(PLATEM[exId]||barOf(exId)){const b=barOf(exId)||0;return Math.max(b,b+Math.round((w-b)/2.5)*2.5)}return w}
 function planTop(last,lo,hi,inc,n){if(!(last[0][0]>0)||!last.some((x,k)=>k>0&&x[0]>last[0][0]))return null;
   const e1=Math.max(...last.map(x=>x[0]*(1+(x[1]+Math.min(x[2]==null?1:x[2],2))/30))),fl=v=>Math.max(inc,Math.floor(v/inc+1e-6)*inc),out=[];let W=fl(e1/(1+(lo+1)/30));
   for(let k=0;k<n;k++){const c=e1*Math.pow(.95,k),rAt=w=>Math.round(30*(c/w-1))-1;let w=k?out[k-1].w:W;while(k&&rAt(w)<lo&&w-inc>0)w=Math.round((w-inc)*100)/100;out.push({w,r:Math.max(lo,Math.min(hi,rAt(w))),top:false,plan:true})}return out}
@@ -1189,7 +1189,13 @@ function suggest(exId,lo,hi,si,deload,pfd){
   const pl=deload||ex(exId).bw?null:planTop(last,lo,hi,inc,Math.max(si+1,last.length));if(pl){const q=pl[si];return pfd>=3?Object.assign({},q,{r:Math.max(1,q.r-(pfd>=6?2:1)),pre:true}):q}
   if(pfd>=3)return {w:prev[0],r:Math.max(1,Math.min(hi,prev[1])-(pfd>=6?2:1)),top:false,pre:true};
   if(ex(exId).bw&&last.every(s=>!s[0]))return {w:0,r:prev[1]+1,top:false,bwr:true};
-  const top=last.every(s=>s[1]>=hi),easy=!top&&last.every(s=>s[2]!=null&&s[2]>=3),hard=last.every(s=>s[1]<lo)&&prev[0]-inc>0;
+  /* Salto grande (más de 8% del peso, típico en mancuernas livianas y aislados): se sube recién cuando la fuerza estimada alcanza para el peso nuevo con un piso de reps más bajo, y mientras tanto el objetivo sigue sumando reps por encima del rango. */
+  const w0=last[0][0],jump=w0>0?inc/w0:0,incD=incW(exId,w0,-1),jumpD=w0-incD>0?incD/(w0-incD):0,flo=Math.max(6,lo-4);
+  if(!ex(exId).bw&&jump>.08&&last.every(s=>s[0]===w0)){const need=Math.ceil(30*((w0+inc)/w0*(1+(flo+1)/30)-1)-1e-9),nw=Math.round((w0+inc)*100)/100;
+    if(last[0][1]>=need)return {w:nw,r:Math.max(flo,Math.min(lo,Math.round(30*(w0*(1+prev[1]/30)/nw-1))-1)),top:true,big:true};
+    if(prev[1]>=hi)return {w:prev[0],r:Math.min(need,prev[1]+1),top:false,ext:need,nw}}
+  const loH=jumpD>.08?flo:lo;
+  const top=last.every(s=>s[1]>=hi),easy=!top&&last.every(s=>s[2]!=null&&s[2]>=3),hard=last.every(s=>s[1]<loH)&&prev[0]-inc>0;
   if(top||easy)return {w:Math.round((prev[0]+inc)*100)/100,r:top?lo:Math.max(lo,prev[1]-1),top:true,easy};
   if(hard)return {w:Math.round((prev[0]-inc)*100)/100,r:lo,top:false,hard:true};
   return {w:prev[0],r:Math.min(hi,prev[1]+(prev[2]!=null&&prev[2]>=3?2:1)),top:false};
@@ -1202,7 +1208,7 @@ function liveT(e,si,w){let j=-1;for(let k=si-1;k>=0;k--)if(e.sets[k].done){j=k;b
   return {r:Math.max(1,Math.round(cap)-1),from:j}}
 const isDrop=(e,si)=>/drop/i.test(e.tec||'')&&si===e.sets.length-1;
 /* Drop set planificado: los pesos de las bajadas (75% y 55% del peso de la serie) vienen cargados; solo se anotan las reps. */
-function dropW(e,w){const d=ex(e.exId),st=d.eq==='Mancuernas'&&d.inc<2.5?2.5:d.inc,f=v=>Math.round(Math.round(v/st)*st*100)/100;return w>0?[f(w*.75),f(w*.55)].filter((v,i,l)=>v>0&&v<w&&l.indexOf(v)===i):[]}
+function dropW(e,w){const d=ex(e.exId),st=d.inc,f=v=>d.eq==='Mancuernas'&&!atHome()?snapW(e.exId,v):Math.round(Math.round(v/st)*st*100)/100;return w>0?[f(w*.75),f(w*.55)].filter((v,i,l)=>v>0&&v<w&&l.indexOf(v)===i):[]}
 const dsInit=(e,s)=>{const a=dropW(e,num(s.w)||0);return (a.length?a:['']).map(v=>({w:v===''?'':String(v).replace('.',','),r:''}))};
 const dsOf=s=>(s.ds||[]).map(x=>[num(x.w)||0,Math.round(num(x.r)||0)]).filter(x=>x[1]>0);
 /* Entrenar en casa (barra, mancuernas y banco): cada ejercicio de máquina o polea se cambia por su equivalente. */
@@ -1439,7 +1445,7 @@ function vFocus(){
   if(GRIP[e.exId]&&first)h+=`<div class="seg grip"><button class="${HAM[e.exId]?'':'on'}" data-a="grip" data-e="${ei}" data-v="n">Palma arriba</button><button class="${HAM[e.exId]?'on':''}" data-a="grip" data-e="${ei}" data-v="m">Martillo</button></div>`;
   h+=`<div class="fset ${s.done?'isdone':''}"><div class="tag">${st.ss?'Vuelta '+(si+1)+' de '+st.n+' · '+st.ss:'Serie '+(si+1)+' de '+e.sets.length}${s.done&&s.g!=null?(s.g?' · <span style="color:var(--good)">objetivo logrado</span>':' · <span style="color:var(--warn)">no llegó al objetivo</span>'):''}</div>
     <div class="fbig"><input id="w-${ei}-${si}" inputmode="decimal" data-in="set" data-e="${ei}" data-s="${si}" data-k="w" value="${esc(s.w)}" placeholder="${sg?(sg.bwr?'—':fmtN(sg.w)):d.bw?'—':'0'}" aria-label="Peso serie ${si+1}"><span class="u">${unit}</span><span class="xx">×</span><input id="r-${ei}-${si}" inputmode="numeric" data-in="set" data-e="${ei}" data-s="${si}" data-k="r" value="${esc(s.r)}" placeholder="${sg?sg.r:e.lo}" aria-label="Repeticiones serie ${si+1}"></div>
-    <div class="small muted fsub">${a.deload?'Descarga: dejá 3 o 4 en reserva':!sg?'Primera vez: buscá un peso para '+e.lo+'–'+e.hi+' reps':sg.top?'Hoy subís de peso':sg.plan?'La más pesada primero':isDrop(e,si)?'Al fallo y después las bajadas':si===e.sets.length-1&&e.sets.length>1?'Última: podés ir al fallo':'Dejá 1 o 2 en reserva'}${pv?' · antes: '+fmtSet(pv).replace('×',' × '):''}</div></div>`;
+    <div class="small muted fsub">${a.deload?'Descarga: dejá 3 o 4 en reserva':!sg?'Primera vez: buscá un peso para '+e.lo+'–'+e.hi+' reps':sg.big?'Salto grande: hoy alcanza con '+sg.r+' reps':sg.ext?'Sumá reps hasta '+sg.ext+' y pasás a '+fmtN(sg.nw)+' kg':sg.top?'Hoy subís de peso':sg.plan?'La más pesada primero':isDrop(e,si)?'Al fallo y después las bajadas':si===e.sets.length-1&&e.sets.length>1?'Última: podés ir al fallo':'Dejá 1 o 2 en reserva'}${pv?' · antes: '+fmtSet(pv).replace('×',' × '):''}</div></div>`;
   if(!s.done){
     h+=`<div class="fstep"><div class="stp"><button data-a="step" data-e="${ei}" data-s="${si}" data-k="w" data-v="-1" aria-label="Menos peso">−</button><span>${d.bw?'lastre':'peso'}</span><button data-a="step" data-e="${ei}" data-s="${si}" data-k="w" data-v="1" aria-label="Más peso">+</button></div><div class="stp"><button data-a="step" data-e="${ei}" data-s="${si}" data-k="r" data-v="-1" aria-label="Menos repeticiones">−</button><span>reps</span><button data-a="step" data-e="${ei}" data-s="${si}" data-k="r" data-v="1" aria-label="Más repeticiones">+</button></div></div>`;
     {const wRef=num(s.w)??(sg?sg.w:null);if(barOf(e.exId)&&wRef){const pl=platesFor(wRef,barOf(e.exId));if(pl)h+=`<div class="plates" style="justify-content:center">${fmtN(wRef)} kg · por lado: ${pl.map(p=>`<span class="plate k${String(p).split('.')[0]}">${fmtN(p)}</span>`).join('')}</div>`}}
@@ -1516,10 +1522,10 @@ function vSession(){
     const nxi=e.sets.findIndex(x=>!x.done),ltN=!a.deload&&nxi>0?liveT(e,nxi,num(e.sets[nxi].w)):null;
     if(ltN){const pj=e.sets[ltN.from];h+=`<div class="goal live"><div class="tag">Ajustado a cómo venís hoy</div><b>Serie ${nxi+1}: ${num(e.sets[nxi].w)?fmtN(num(e.sets[nxi].w))+' kg × ':''}${ltN.r} reps</b><span class="small muted">Sale de tu serie ${ltN.from+1} (${num(pj.w)?esc(pj.w)+'×':''}${esc(pj.r)}${pj.rir!=null?', con '+(pj.rir>=4?'4+':pj.rir)+' en reserva':''}). Si cambiás el peso, se recalcula.</span></div>`}
     else if(a.deload)h+='<div class="goal"><div class="tag">Semana de descarga</div><b>Mismo peso, menos series</b><span class="small muted">Dejá 3 o 4 reps sin hacer</span></div>';
-    else if(sg0&&sg0.top)h+=`<div class="goal up"><div class="tag">Objetivo de hoy</div><b>Subí a ${fmtN(sg0.w)} kg × ${sg0.r}</b><span class="small muted">${sg0.easy?'La última vez te sobraron 3 o más reps':'La última vez llegaste a '+e.hi+' en todas'}</span></div>`;
+    else if(sg0&&sg0.top)h+=`<div class="goal up"><div class="tag">Objetivo de hoy</div><b>Subí a ${fmtN(sg0.w)} kg × ${sg0.r}</b><span class="small muted">${sg0.big?'Salto grande de peso: hoy alcanza con '+sg0.r+' reps por serie':sg0.easy?'La última vez te sobraron 3 o más reps':'La última vez llegaste a '+e.hi+' en todas'}</span></div>`;
     else if(sg0&&sg0.hard)h+=`<div class="goal"><div class="tag">Objetivo de hoy</div><b>Bajá a ${fmtN(sg0.w)} kg</b><span class="small muted">La última vez no llegaste a ${e.lo} reps en ninguna serie</span></div>`;
     else if(sg0){const tg=e.sets.map((_,k)=>sugS(a,ei,k)),same=tg.every(t=>t.w===tg[0].w);
-      h+=`<div class="goal"><div class="tag">Objetivo de hoy</div><b>${tg[0].bwr?'Sin lastre × '+tg.map(t=>t.r).join(', '):same?fmtN(tg[0].w)+' kg × '+tg.map(t=>t.r).join(', '):tg.map(t=>fmtN(t.w)+'×'+t.r).join(' · ')}</b><span class="small muted">${tg[0].plan?'La más pesada primero y de ahí bajando':e.sets.length>1?'Dejá 1 o 2 en reserva; al fallo solo la última':'Dejá 1 en reserva'}</span></div>`}
+      h+=`<div class="goal"><div class="tag">Objetivo de hoy</div><b>${tg[0].bwr?'Sin lastre × '+tg.map(t=>t.r).join(', '):same?fmtN(tg[0].w)+' kg × '+tg.map(t=>t.r).join(', '):tg.map(t=>fmtN(t.w)+'×'+t.r).join(' · ')}</b><span class="small muted">${tg[0].plan?'La más pesada primero y de ahí bajando':tg[0].ext?'Sumá reps hasta '+tg[0].ext+' antes de pasar a '+fmtN(tg[0].nw)+' kg: el salto es grande':e.sets.length>1?'Dejá 1 o 2 en reserva; al fallo solo la última':'Dejá 1 en reserva'}</span></div>`}
     else h+=`<div class="goal"><div class="tag">Primera vez</div><b>Buscá un peso para ${e.lo}–${e.hi} reps</b><span class="small muted">Que te queden 1 o 2 sin hacer</span></div>`;
     {const fs=e.sets[0];if(!e.sets.some(x=>x.done))h+=warmBlock(a,e,ei,num(fs.w)??(sg0?sg0.w:(last?last.sets[0][0]:null)))}
     if(GRIP[e.exId])h+=`<div class="seg grip"><button class="${HAM[e.exId]?'':'on'}" data-a="grip" data-e="${ei}" data-v="n">Palma arriba</button><button class="${HAM[e.exId]?'on':''}" data-a="grip" data-e="${ei}" data-v="m">Martillo</button></div>`;

@@ -1083,12 +1083,17 @@ const involve=(id,m)=>{const d=ex(id);return d.m===m?1:(d.s||[]).indexOf(m)>=0?.
 function prefatW(w,exId){const m=ex(exId).m,list=w.ex||[],i=list.findIndex(e=>e.exId===exId);if(i<0)return 0;if(list[i].pf!=null)return list[i].pf;let n=0;for(let k=0;k<i;k++)n+=list[k].sets.length*involve(list[k].exId,m);return n}
 function prefatNow(a,ei){const m=ex(a.ex[ei].exId).m;let n=0;a.ex.forEach((e,k)=>{if(k!==ei)n+=e.sets.filter(x=>x.done).length*involve(e.exId,m)});return n}
 function histOf2(exId){const out=[],hm=atHome();workouts().forEach(w=>!!w.home===hm&&(w.ex||[]).forEach(e=>{if(e.exId===exId&&e.sets&&e.sets.length)out.push({date:w.date,sets:e.sets,pf:prefatW(w,exId),ext:!!w.ext&&!!((w.extZ||'p')==='p'?LEGM:ARMM)[ex(exId).m]})}));return out}
+/* Si la última vez alguna serie posterior fue más pesada que la primera, se rearma: primera serie con el máximo peso que entra en el rango y de ahí para abajo. */
+function planTop(last,lo,hi,inc,n){if(!(last[0][0]>0)||!last.some((x,k)=>k>0&&x[0]>last[0][0]))return null;
+  const e1=Math.max(...last.map(x=>x[0]*(1+(x[1]+Math.min(x[2]==null?1:x[2],2))/30))),fl=v=>Math.max(inc,Math.floor(v/inc+1e-6)*inc),out=[];let W=fl(e1/(1+(lo+1)/30));
+  for(let k=0;k<n;k++){const c=e1*Math.pow(.95,k),rAt=w=>Math.round(30*(c/w-1))-1;let w=k?out[k-1].w:W;while(k&&rAt(w)<lo&&w-inc>0)w=Math.round((w-inc)*100)/100;out.push({w,r:Math.max(lo,Math.min(hi,rAt(w))),top:false,plan:true})}return out}
 function suggest(exId,lo,hi,si,deload,pfd){
   let h=histOf2(exId);if(!h.length)return null;
   /* Si la última sesión fue con las piernas cargadas por otro deporte y rindió menos, el objetivo se arma desde la sesión anterior. */
   if(h.length>=2&&(h[h.length-1].ext||h[h.length-1].pf-h[h.length-2].pf>=3)){const b=x=>Math.max(...x.sets.map(q=>e1rm(q[0],q[1])));if(b(h[h.length-1])<b(h[h.length-2]))h=h.slice(0,-1)}
   const last=h[h.length-1].sets,prev=last[Math.min(si,last.length-1)],inc=ex(exId).inc;
   if(deload)return {w:prev[0],r:Math.max(lo,prev[1]-2),top:false};
+  const pl=deload||ex(exId).bw?null:planTop(last,lo,hi,inc,Math.max(si+1,last.length));if(pl){const q=pl[si];return pfd>=3?Object.assign({},q,{r:Math.max(1,q.r-(pfd>=6?2:1)),pre:true}):q}
   if(pfd>=3)return {w:prev[0],r:Math.max(1,Math.min(hi,prev[1])-(pfd>=6?2:1)),top:false,pre:true};
   if(ex(exId).bw&&last.every(s=>!s[0]))return {w:0,r:prev[1]+1,top:false,bwr:true};
   const top=last.every(s=>s[1]>=hi),easy=!top&&last.every(s=>s[2]!=null&&s[2]>=3),hard=last.every(s=>s[1]<lo)&&prev[0]-inc>0;
@@ -1355,7 +1360,7 @@ function vSession(){
     else if(sg0&&sg0.top)h+=`<div class="goal up"><div class="tag">Objetivo de hoy</div><b>Subí a ${fmtN(sg0.w)} kg × ${sg0.r}</b><span class="small muted">${sg0.easy?'La última vez te sobraron 3 o más reps':'La última vez llegaste a '+e.hi+' en todas'}</span></div>`;
     else if(sg0&&sg0.hard)h+=`<div class="goal"><div class="tag">Objetivo de hoy</div><b>Bajá a ${fmtN(sg0.w)} kg</b><span class="small muted">La última vez no llegaste a ${e.lo} reps en ninguna serie</span></div>`;
     else if(sg0){const tg=e.sets.map((_,k)=>sugS(a,ei,k)),same=tg.every(t=>t.w===tg[0].w);
-      h+=`<div class="goal"><div class="tag">Objetivo de hoy</div><b>${tg[0].bwr?'Sin lastre × '+tg.map(t=>t.r).join(', '):same?fmtN(tg[0].w)+' kg × '+tg.map(t=>t.r).join(', '):tg.map(t=>fmtN(t.w)+'×'+t.r).join(' · ')}</b><span class="small muted">Última vez: ${last.sets.map(x=>x[1]+(x[3]?' (+'+x[3]+' con ayuda)':'')).join(', ')} reps</span></div>`}
+      h+=`<div class="goal"><div class="tag">Objetivo de hoy</div><b>${tg[0].bwr?'Sin lastre × '+tg.map(t=>t.r).join(', '):same?fmtN(tg[0].w)+' kg × '+tg.map(t=>t.r).join(', '):tg.map(t=>fmtN(t.w)+'×'+t.r).join(' · ')}</b><span class="small muted">${tg[0].plan?'Reordenado: la más pesada primero y de ahí bajando. Última vez: '+last.sets.map(x=>fmtN(x[0])+'×'+x[1]).join(', '):'Última vez: '+last.sets.map(x=>x[1]+(x[3]?' (+'+x[3]+' con ayuda)':'')).join(', ')+' reps'}</span></div>`}
     else h+=`<div class="goal"><div class="tag">Primera vez</div><b>Buscá un peso para ${e.lo}–${e.hi} reps</b><span class="small muted">Que te queden 1 o 2 sin hacer</span></div>`;
     {const fs=e.sets[0];if(!e.sets.some(x=>x.done))h+=warmBlock(a,e,ei,num(fs.w)??(sg0?sg0.w:(last?last.sets[0][0]:null)))}
     if(GRIP[e.exId])h+=`<div class="seg grip"><button class="${HAM[e.exId]?'':'on'}" data-a="grip" data-e="${ei}" data-v="n">Palma arriba</button><button class="${HAM[e.exId]?'on':''}" data-a="grip" data-e="${ei}" data-v="m">Martillo</button></div>`;

@@ -611,6 +611,7 @@ nav button.on::before{top:0;left:6%;width:88%;height:100%;margin-left:0;border-r
 @keyframes bmin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 .bm.late{animation:bmin .5s cubic-bezier(.2,.9,.3,1.2) both,bmp 1.8s ease-in-out 1s infinite}
 @keyframes bmp{0%,100%{opacity:1}50%{opacity:.45}}
+.libc{content-visibility:auto;contain-intrinsic-size:auto 170px}
 </style>
 </head>
 <body>
@@ -931,6 +932,7 @@ function pose(k,t){
   if(A[7]){const r=limb(A[4],A[7],A[8],B[4],B[7],B[8],P,mx(A[8],B[8]),t,0);o.K2=r[0];o.A2=r[1]}
   return o;
 }
+const FP={},FG={},LT={};
 function figFrame(k,t){
   const def=AN[k],p=pose(k,t),hl=def.hl||[],ink='var(--ink)',ac='var(--accent)',mu='var(--muted)',bg='var(--surface2)';
   const f=n=>n.toFixed(1),L=(a,b,c,w,x)=>`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${c}" stroke-width="${w||5.5}" stroke-linecap="round"${x||''}/>`;
@@ -943,7 +945,7 @@ function figFrame(k,t){
     else if(pr[0]==='fix')o+=L([pr[1]-14,pr[2]],[pr[1]+14,pr[2]],mu,2.4);
   });
   o+=L([6,94],[94,94],mu,1,' opacity=".5"');
-  const tk=TRK[k]||'W',path=[];for(let i=0;i<=10;i++)path.push(pose(k,i/10)[tk]);
+  const tk=TRK[k]||'W',path=FP[k]||(FP[k]=(()=>{const q=[];for(let i=0;i<=10;i++)q.push(pose(k,i/10)[tk]);return q})());
   const pl=q=>q.map(x=>f(x[0])+','+f(x[1])).join(' ');
   o+=`<polyline points="${pl(path)}" fill="none" stroke="${ac}" stroke-width="1.4" stroke-dasharray="1 3.2" stroke-linecap="round" opacity=".9"/>`;
   if(def.front)o+=`<polyline points="${pl(path.map(mir))}" fill="none" stroke="${ac}" stroke-width="1.4" stroke-dasharray="1 3.2" stroke-linecap="round" opacity=".9"/>`;
@@ -970,7 +972,7 @@ function figFrame(k,t){
     }
     return b;
   };
-  o+=`<g opacity=".14">${body(pose(k,0),true)}</g>`+body(p,false);
+  o+=(FG[k]||(FG[k]=`<g opacity=".14">${body(pose(k,0),true)}</g>`))+body(p,false);
   const ring=(c,r)=>`<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${r}" fill="${bg}" stroke="${mu}" stroke-width="3"/><circle cx="${f(c[0])}" cy="${f(c[1])}" r="2" fill="${mu}"/>`;
   const imp=w=>def.imp==='bar'?`<circle cx="${f(w[0])}" cy="${f(w[1])}" r="3.4" fill="${mu}" stroke="${bg}" stroke-width="1.2"/>`:def.imp==='plate'?ring(w,8):def.imp==='db'?`<rect x="${f(w[0]-5.5)}" y="${f(w[1]-2.8)}" width="11" height="5.6" rx="2" fill="${mu}" stroke="${bg}" stroke-width="1"/>`:def.imp==='wheel'?ring([w[0],w[1]+2],6):'';
   if(def.imp==='barS')o+=ring([p.S[0]-2,p.S[1]-3],8);
@@ -991,7 +993,7 @@ function startFig(){
     const c=((now-t0)/1000)%4.4;let t,ph;
     if(c<1.2){t=ease(c/1.2);ph=0}else if(c<1.6){t=1;ph=0}else if(c<4){t=1-ease((c-1.6)/2.4);ph=1}else{t=0;ph=1}
     if(still){t=1;ph=0}
-    el.innerHTML=figFrame(el.dataset.k,t);
+    if(t!==step.t&&(now-(step.at||0)>30||t===0||t===1)){step.t=t;step.at=now;el.innerHTML=figFrame(el.dataset.k,t)}
     const l=$('#fig-ph');if(l&&l.dataset.p!==String(ph)){l.dataset.p=ph;l.textContent=ph?'Vuelta lenta · 2 a 3 s':'Esfuerzo · 1 s'}
     if(!still)figRaf=requestAnimationFrame(step);
   };
@@ -1137,7 +1139,7 @@ const LS='gym.v1';
 const S={docs:{},dirty:{},pushed:{},since:0,synced:false,mode:'cargando',col:null,timers:{},writing:{},again:{},err:null,first:true};
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S.docs=j.docs||{};S.dirty=j.dirty||{};S.synced=!!j.synced;S.since=j.since||0}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({docs:S.docs,dirty:S.dirty,synced:S.synced,since:S.since}))}catch(e){}}
-function put(id,data,delay){
+function put(id,data,delay){HC={};HC2={};
   if(data===undefined)delete S.docs[id];else S.docs[id]=data;
   S.dirty[id]=1;saveLocal();
   if(!S.col){setSync();return}
@@ -1221,7 +1223,8 @@ function bwSeries(){const out=[];Object.keys(S.docs).filter(k=>k.startsWith('log
 const lastBw=()=>{const s=bwSeries();return s.length?s[s.length-1].v:null};
 function attended(){const set={};workouts().forEach(w=>set[w.date]=1);return set}
 function lastPain(exId){const ws=workouts();for(let i=ws.length-1;i>=0;i--){const e=(ws[i].ex||[]).find(x=>x.exId===exId);if(e)return e.pain||0}return 0}
-function histOf(exId){const out=[],hm=atHome();workouts().forEach(w=>!!w.home===hm&&(w.ex||[]).forEach(e=>{if(e.exId===exId&&e.sets&&e.sets.length)out.push({date:w.date,sets:e.sets})}));return out}
+let HC={},HC2={};
+function histOf(exId){const hm=atHome(),ck=(hm?'h':'g')+exId;if(HC[ck])return HC[ck];const out=HC[ck]=[];workouts().forEach(w=>!!w.home===hm&&(w.ex||[]).forEach(e=>{if(e.exId===exId&&e.sets&&e.sets.length)out.push({date:w.date,sets:e.sets})}));return out}
 const dnm=n=>{const m=/^(.*?)\s*\(([^)]*)\)(.*)$/.exec(n||'');return m?[(m[1]+m[3]).trim(),m[2].charAt(0).toUpperCase()+m[2].slice(1)]:[n||'','']};
 const e1rm=(w,r)=>r<=0?0:r<=1?w:w*(1+r/30);
 const fmtSet=x=>(x[0]?fmtN(x[0])+'×':'')+x[1]+(x[3]?'+'+x[3]+'a':'')+(x[5]&&x[5].length?' ↓ '+x[5].map(d=>(d[0]?fmtN(d[0])+'×':'')+d[1]).join(' ↓ '):'');
@@ -1245,7 +1248,7 @@ const isLegDay=d=>{if(!d||!d.ex)return false;let n=0,t=0;d.ex.forEach(e=>{const 
 const involve=(id,m)=>{const d=ex(id);return d.m===m?1:(d.s||[]).indexOf(m)>=0?.5:0};
 function prefatW(w,exId){const m=ex(exId).m,list=w.ex||[],i=list.findIndex(e=>e.exId===exId);if(i<0)return 0;if(list[i].pf!=null)return list[i].pf;let n=0;for(let k=0;k<i;k++)n+=list[k].sets.length*involve(list[k].exId,m);return n}
 function prefatNow(a,ei){const m=ex(a.ex[ei].exId).m;let n=0;a.ex.forEach((e,k)=>{if(k!==ei)n+=e.sets.filter(x=>x.done).length*involve(e.exId,m)});return n}
-function histOf2(exId){const out=[],hm=atHome();workouts().forEach(w=>!!w.home===hm&&(w.ex||[]).forEach(e=>{if(e.exId===exId&&e.sets&&e.sets.length)out.push({date:w.date,sets:e.sets,pf:prefatW(w,exId),ext:!!w.ext&&!!((w.extZ||'p')==='p'?LEGM:ARMM)[ex(exId).m]})}));return out}
+function histOf2(exId){const hm=atHome(),ck=(hm?'h':'g')+exId;if(HC2[ck])return HC2[ck];const out=HC2[ck]=[];workouts().forEach(w=>!!w.home===hm&&(w.ex||[]).forEach(e=>{if(e.exId===exId&&e.sets&&e.sets.length)out.push({date:w.date,sets:e.sets,pf:prefatW(w,exId),ext:!!w.ext&&!!((w.extZ||'p')==='p'?LEGM:ARMM)[ex(exId).m]})}));return out}
 /* Si la última vez alguna serie posterior fue más pesada que la primera, se rearma: primera serie con el máximo peso que entra en el rango y de ahí para abajo. */
 function incW(exId,w,dir){const d=ex(exId);if(d.eq==='Mancuernas'&&!atHome()){if(dir<0?w>10:w>=10)return 2.5;return 1}
   if(SIDE[exId])return 1.25;if(PLATEM[exId]||barOf(exId))return Math.max(2.5,Math.round(d.inc/2.5)*2.5);return d.inc}
@@ -1365,7 +1368,7 @@ function toast(t){const el=$('#toast');el.innerHTML='<div class="toast">'+esc(t)
 function softRender(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;keepScroll(render)}
 
 /* ============ render ============ */
-function render(){
+function render(){HC={};HC2={};
   const p=profile(),main=$('#main'),nav=$('#nav');
   if(!p){nav.style.display='none';main.innerHTML=S.mode==='cargando'?'<div class="wrap">'+head('Un momento','Cargando tus datos')+'</div>':(!cfg()&&!UI.skipSetup?vSetup():vOnboard());renderSheet();setSync();return}
   if(S.mode!=='cargando'&&!program())put('program',presetProgram('franopt',0),0);
@@ -1853,9 +1856,10 @@ function vTecnica(){
    ${!q&&!UI.libM?`<details class="card guide"><summary><span><span class="tag">Guía rápida</span><h3>Pesos, series y descansos</h3></span><span class="chev" aria-hidden="true">›</span></summary><div class="glist"><div class="gi"><span class="gk">Orden</span><div><b>Primero lo que más querés mejorar</b><div class="small muted">Para el tamaño del músculo el orden casi no cambia el resultado; la fuerza sí sube más en lo que hacés primero.</div></div></div><div class="gi"><span class="gk">Peso</span><div><b>Mismo peso en todas las series</b><div class="small muted">Es lo más simple para medir el progreso. La pirámide (subir serie a serie) dio el mismo crecimiento en estudios: es cuestión de gusto.</div></div></div><div class="gi"><span class="gk">Reps</span><div><b>Si se caen del rango, bajá 5–10%</b><div class="small muted">En las series siguientes, o descansá un poco más.</div></div></div><div class="gi"><span class="gk">Descanso</span><div><b>Entre 1 y 3 minutos</b><div class="small muted">Más de 1 minuto rinde un poco más; pasar de 1 minuto y medio ya casi no suma para crecer. El cronómetro lo ajusta según el ejercicio y el esfuerzo que marques.</div></div></div><div class="gi"><span class="gk">Ayuda</span><div><b>Reps forzadas, poco y al final</b><div class="small muted">No dieron más fuerza en estudios. Si te ayudan desde la primera serie, sobra peso.</div></div></div><div class="gi"><span class="gk">Drop set</span><div><b>Mismo crecimiento en menos tiempo</b><div class="small muted">Solo en la última serie, en máquina o polea.</div></div></div></div></details>`:''}
    <div class="small muted" style="margin:2px 4px -4px">${list.length} ejercicios · tocá uno para ver la técnica animada</div><div id="lib-list">${libList(list)}</div>`;
 }
-function libThumb(id){const k=EXA[id];if(!k||!AN[k])return '<span class="lth none"></span>';try{return `<span class="lth"><svg viewBox="0 -10 100 106" aria-hidden="true">${figFrame(k,.5)}</svg></span>`}catch(e){return '<span class="lth none"></span>'}}
+function libThumb(id){const k=EXA[id];if(!k||!AN[k])return '<span class="lth none"></span>';if(LT[k])return LT[k];try{return LT[k]=`<span class="lth"><svg viewBox="0 -10 100 106" aria-hidden="true">${figFrame(k,.5)}</svg></span>`}catch(e){return '<span class="lth none"></span>'}}
 function libList(list){if(!list.length)return '<div class="muted">No hay ejercicios con ese nombre.</div>';const mine={};const pr=program();if(pr)pr.days.forEach(d=>d.ex.forEach(e=>mine[baseId(e.exId)]=1));
-  return '<div class="libg">'+list.map(e=>{const h=histOf(e.id);let best=null;h.forEach(x=>x.sets.forEach(q=>{if(!best||e1rm(q[0],q[1])>e1rm(best[0],best[1]))best=q}));return `<button class="libc" data-a="tech" data-v="${esc(e.id)}">${libThumb(e.id)}<b>${esc(dnm(e.n)[0])}</b><small>${MUSC[e.m]} · ${esc(e.eq)}</small>${best?`<span class="lbest">Tu mejor: ${best[0]?fmtN(best[0])+' × ':''}${best[1]}</span>`:mine[e.id]?'<span class="lbest in">En tu rutina</span>':''}</button>`}).join('')+'</div>'}
+  const bestOf={};workouts().forEach(w=>!w.home&&(w.ex||[]).forEach(x=>(x.sets||[]).forEach(q=>{const c=bestOf[x.exId];if(!c||e1rm(q[0],q[1])>e1rm(c[0],c[1]))bestOf[x.exId]=q})));
+  return '<div class="libg">'+list.map(e=>{const best=bestOf[e.id]||null;return `<button class="libc" data-a="tech" data-v="${esc(e.id)}">${libThumb(e.id)}<b>${esc(dnm(e.n)[0])}</b><small>${MUSC[e.m]} · ${esc(e.eq)}</small>${best?`<span class="lbest">Tu mejor: ${best[0]?fmtN(best[0])+' × ':''}${best[1]}</span>`:mine[e.id]?'<span class="lbest in">En tu rutina</span>':''}</button>`}).join('')+'</div>'}
 
 /* ---------- perfil ---------- */
 function vPerfil(){
@@ -2259,7 +2263,11 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet){UI.shee
 let wake=null;
 async function keepAwake(on){try{if(on&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){await wake.release();wake=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&UI.tab==='session'&&active())keepAwake(true)});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const had=!!navigator.serviceWorker.controller;let upDone=0;
+  const upd=()=>{if(upDone)return;upDone=1;try{const n=Date.now();if(n-(+sessionStorage.getItem('gym.upd')||0)<8000)return;sessionStorage.setItem('gym.upd',n)}catch(e){}const ae=document.activeElement;if(!active()&&!UI.sheet&&document.visibilityState==='visible'&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))location.reload();else toast('Versión nueva lista: se aplica al volver a abrir')};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)upd()});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='update')upd()})}
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 /* ============ arranque ============ */

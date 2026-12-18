@@ -504,6 +504,15 @@ nav button{border-radius:22px;padding:7px 2px}
 nav button.on::before{top:0;left:6%;width:88%;height:100%;margin-left:0;border-radius:22px}
 .seclbl{letter-spacing:.1em}
 #session.focus{background:var(--bg)}
+#session.focus.go,#session.focus.late,#session.focus.go #sscroll,#session.focus.late #sscroll{background:var(--bg)}
+.focus .rest.big{background:var(--surface);color:var(--ink);padding:14px 16px 14px;row-gap:4px;border-top:3px solid var(--good);box-shadow:0 -12px 30px -18px var(--good)}
+.focus .rest.big.over{background:var(--surface);color:var(--ink);border-top-color:var(--bad);box-shadow:0 -12px 30px -18px var(--bad)}
+.focus .rest.big .bt{font-size:24px;color:var(--good)}
+.focus .rest.big.over .bt{color:var(--bad)}
+.focus .rest.big .num{font-size:20px;color:var(--muted);opacity:1;margin-left:10px}
+.focus .rest.big .bn{flex:0 0 100%;font-size:14px;color:var(--muted)}
+.focus .rest.big .btn{flex:0 0 100%;min-height:46px;margin-top:6px;background:var(--good);color:var(--surface);font-weight:700}
+.focus .rest.big.over .btn{background:var(--bad);color:#fff}
 .fbar{display:flex;align-items:center;gap:8px;padding:10px 14px 8px}
 .fbar .x{width:40px;height:40px;border-radius:50%;background:var(--surface);display:grid;place-items:center;flex:none}
 .fseg{display:flex;gap:5px;padding:2px 16px 0}
@@ -517,7 +526,8 @@ nav button.on::before{top:0;left:6%;width:88%;height:100%;margin-left:0;border-r
 .fset{text-align:center;padding:22px 12px 18px;border-radius:30px;background:radial-gradient(130% 100% at 50% 0%,color-mix(in srgb,var(--accent) 16%,var(--surface)) 0%,var(--surface) 62%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent)}
 .fset.isdone{background:radial-gradient(130% 100% at 50% 0%,color-mix(in srgb,var(--good) 18%,var(--surface)) 0%,var(--surface) 62%)}
 .fbig{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:6px 0 4px;font-family:var(--display)}
-.fbig input{width:2.6ch;min-width:0;border:0;background:transparent;color:var(--ink);text-align:center;font:inherit;font-size:68px;font-weight:800;letter-spacing:-.04em;line-height:1;padding:0;font-variant-numeric:tabular-nums;field-sizing:content;max-width:4.2ch}
+.fbig input{width:2.6ch;min-width:0;border:0;background:transparent;color:var(--ink);text-align:center;font:inherit;font-size:68px;font-weight:800;letter-spacing:-.04em;line-height:1;padding:0;font-variant-numeric:tabular-nums}
+.fbig input{flex:0 0 auto}.fbig input{font-size:min(68px,17.3vw)}.fbig.l5 input{font-size:min(54px,13.7vw)}.fbig.l6 input{font-size:min(44px,11.2vw)}.fbig.l5 .xx,.fbig.l6 .xx{font-size:28px}
 .fbig input::placeholder{color:var(--ink);opacity:.95}
 .fbig input:focus{outline:0;color:var(--accent)}
 .fbig .u{font-size:20px;font-weight:700;color:var(--muted)}
@@ -1535,6 +1545,8 @@ function vHoy(){
 
 /* ---------- sesión ---------- */
 /* ---------- sesión · modo foco: una serie por pantalla ---------- */
+const fbw=v=>{const t=String(v==null?'':v),n=t.replace(/[.,]/g,'').length||1;return (n*1.08+(/[.,]/.test(t)?.5:0)+.3).toFixed(2)+'ch'},fbl=(a,b)=>(String(a)+String(b)).replace(/[^0-9—]/g,'').length;
+document.addEventListener('input',()=>setTimeout(()=>document.querySelectorAll('.fbig').forEach(f=>{const q=[...f.querySelectorAll('input')];q.forEach(i=>{i.style.width=fbw(i.value||i.placeholder)});const n=fbl(...q.map(i=>i.value||i.placeholder));f.classList.toggle('l5',n===5);f.classList.toggle('l6',n>=6)}),0),true);
 const xnote=id=>((S.docs.xnotes||{}).n||{})[id]||'';
 function isPR(a,ei,si){const e=a.ex[ei],s=e.sets[si],w=num(s.w)||0,r=Math.round(num(s.r)||0)-(s.as?s.as.n:0);if(!(w>0)||r<1)return false;const h=histOf(e.exId);if(!h.length)return false;let best=0;h.forEach(x=>x.sets.forEach(q=>best=Math.max(best,e1rm(q[0],q[1]))));e.sets.forEach((q,k)=>{if(k!==si&&q.done)best=Math.max(best,e1rm(num(q.w)||0,Math.round(num(q.r)||0)))});return e1rm(w,r)>best+.01}
 function confetti(){let h='<span class="cf" aria-hidden="true">';for(let i=0;i<16;i++){const an=i/16*6.283,d=46+((i*37)%34);h+=`<i style="--x:${Math.round(Math.cos(an)*d)}px;--y:${Math.round(Math.sin(an)*d)}px;background:${['var(--accent)','var(--good)','#FFD60A','#fff'][i%4]}"></i>`}return h+'</span>'}
@@ -1593,7 +1605,7 @@ function vFocus(){
   if(first&&!s.done&&si===0)h+=warmBlock(a,e,ei,num(s.w)??(sg0r?sg0r.w:(last?last.sets[0][0]:null)));
   if(GRIP[e.exId]&&first)h+=`<div class="seg grip"><button class="${HAM[e.exId]?'':'on'}" data-a="grip" data-e="${ei}" data-v="n">Palma arriba</button><button class="${HAM[e.exId]?'on':''}" data-a="grip" data-e="${ei}" data-v="m">Martillo</button></div>`;
   h+=`<div class="fset ${s.done?'isdone':''} ${s.done&&UI.justChk===ei+'-'+si?'flash':''}">${s.done&&isPR(a,ei,si)?`<div class="prb">Récord personal${UI.justChk===ei+'-'+si?confetti():''}</div>`:''}<div class="tag">${st.ss?'Vuelta '+(si+1)+' de '+st.n+' · '+st.ss:'Serie '+(si+1)+' de '+e.sets.length}${s.done&&s.g!=null?(s.g?' · <span style="color:var(--good)">objetivo logrado</span>':' · <span style="color:var(--warn)">no llegó al objetivo</span>'):''}</div>
-    <div class="fbig"><input id="w-${ei}-${si}" inputmode="decimal" data-in="set" data-e="${ei}" data-s="${si}" data-k="w" value="${esc(s.w)}" placeholder="${sg?(sg.bwr||!sg.w?'—':fmtN(sg.w)):d.bw?'—':'0'}" aria-label="Peso serie ${si+1}"><span class="u">${unit}</span><span class="xx">×</span><input id="r-${ei}-${si}" inputmode="numeric" data-in="set" data-e="${ei}" data-s="${si}" data-k="r" value="${esc(s.r)}" placeholder="${sg?sg.r:e.lo}" aria-label="Repeticiones serie ${si+1}"></div>
+    <div class="fbig${(n=>n>=6?' l6':n===5?' l5':'')(fbl(s.w!==''&&s.w!=null?s.w:sg&&sg.w?fmtN(sg.w):'0',s.r!==''&&s.r!=null?s.r:sg?sg.r:e.lo))}"><input id="w-${ei}-${si}" inputmode="decimal" data-in="set" data-e="${ei}" data-s="${si}" data-k="w" value="${esc(s.w)}" placeholder="${sg?(sg.bwr||!sg.w?'—':fmtN(sg.w)):d.bw?'—':'0'}" style="width:${fbw(s.w!==''&&s.w!=null?s.w:sg?(sg.bwr||!sg.w?'—':fmtN(sg.w)):'0')}" aria-label="Peso serie ${si+1}"><span class="u">${unit}</span><span class="xx">×</span><input id="r-${ei}-${si}" inputmode="numeric" data-in="set" data-e="${ei}" data-s="${si}" data-k="r" value="${esc(s.r)}" placeholder="${sg?sg.r:e.lo}" style="width:${fbw(s.r!==''&&s.r!=null?s.r:sg?sg.r:e.lo)}" aria-label="Repeticiones serie ${si+1}"></div>
     <div class="small muted fsub">${a.deload?'Descarga: dejá 3 o 4 en reserva':!sg?'Primera vez: buscá un peso para '+e.lo+'–'+e.hi+' reps':sg.big?'Salto grande: hoy alcanza con '+sg.r+' reps':sg.ext?'Sumá reps hasta '+sg.ext+' y pasás a '+fmtN(sg.nw)+' kg':sg.top?'Hoy subís de peso':sg.plan?'La más pesada primero':isDrop(e,si)?'Al fallo y después las bajadas':si===e.sets.length-1&&e.sets.length>1?'Última: podés ir al fallo':'Dejá 1 o 2 en reserva'}${pv?' · antes: '+fmtSet(pv).replace('×',' × '):''}</div></div>`;
   if(!s.done){
     dock+=`<div class="fstep"><div class="stp"><button data-a="step" data-e="${ei}" data-s="${si}" data-k="w" data-v="-1" aria-label="Menos peso">−</button><span>${d.bw?'lastre':'peso'}</span><button data-a="step" data-e="${ei}" data-s="${si}" data-k="w" data-v="1" aria-label="Más peso">+</button></div><div class="stp"><button data-a="step" data-e="${ei}" data-s="${si}" data-k="r" data-v="-1" aria-label="Menos repeticiones">−</button><span>reps</span><button data-a="step" data-e="${ei}" data-s="${si}" data-k="r" data-v="1" aria-label="Más repeticiones">+</button></div></div>`;

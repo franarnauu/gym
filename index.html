@@ -528,6 +528,7 @@ nav button.on::before{top:0;left:6%;width:88%;height:100%;margin-left:0;border-r
 .fbig{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:6px 0 4px;font-family:var(--display)}
 .fbig input{width:2.6ch;min-width:0;border:0;background:transparent;color:var(--ink);text-align:center;font:inherit;font-size:68px;font-weight:800;letter-spacing:-.04em;line-height:1;padding:0;font-variant-numeric:tabular-nums}
 .fbig input{flex:0 0 auto}.fbig input{font-size:min(68px,17.3vw)}.fbig.l5 input{font-size:min(54px,13.7vw)}.fbig.l6 input{font-size:min(44px,11.2vw)}.fbig.l5 .xx,.fbig.l6 .xx{font-size:28px}
+.cresat{display:flex;flex-direction:column;gap:6px;padding:0 4px 4px}.cresat .bar{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden}.cresat .bar i{display:block;height:100%;border-radius:99px;transition:width .4s}
 .fbig input::placeholder{color:var(--ink);opacity:.95}
 .fbig input:focus{outline:0;color:var(--accent)}
 .fbig .u{font-size:20px;font-weight:700;color:var(--muted)}
@@ -1130,7 +1131,7 @@ const PRESET={
 PRESET.franopt.name='Fase 1 · Base';
 const PLAN=[{k:'franopt',w:8,d:'Tu rutina con los ajustes que charlamos. Cargas medias y pesadas.'},{k:'fase2',w:8,d:'Mismos músculos y días, otras variantes: prensa primero, jalón, inclinado con barra, fondos, hip thrust pesado.'},{k:'fase3',w:8,d:'Vuelven tus ejercicios base con rangos de 10 a 20 reps y más drop sets.'}];
 const planIdx=()=>{const pr=program();return pr?PLAN.findIndex(x=>x.k===pr.preset):-1};
-function presetProgram(k,block){const p=PRESET[k];return {name:p.name,created:today(),block:block||0,focus:'equilibrado',preset:k,rev:14,byWeekday:true,days:p.days.map(([n,e])=>({id:uidx(),name:n.replace(WD,''),ex:fixOrder(clone(e).map(x=>(x.exId==='muneca_flex'&&(x.exId='muneca_flex_parado'),x)))})),next:0,deload:null,past:[]}}
+function presetProgram(k,block){const p=PRESET[k];return {name:p.name,created:today(),block:block||0,focus:'equilibrado',preset:k,rev:15,byWeekday:true,days:p.days.map(([n,e])=>({id:uidx(),name:n.replace(WD,''),ex:fixOrder(clone(e).map(x=>(x.exId==='muneca_flex'&&(x.exId='muneca_flex_parado'),x)))})),next:0,deload:null,past:[]}}
 const WD=/^(Lunes|Martes|Miércoles|Jueves|Viernes) · /;
 function adaptNow(){const pr=program(),ad=pr&&pr.adapt;return ad&&ad.week===monday(today())?ad:null}
 function weekDone(){const mon=monday(today()),done={};workouts().forEach(w=>{if(w.date>=mon&&w.dayId)done[w.dayId]=1});return done}
@@ -1348,6 +1349,17 @@ const isDeload=()=>{const p=program();return !!(p&&p.deload&&p.deload===monday(t
 function weekCount(mon){const a=attended();let n=0;for(let i=0;i<7;i++)if(a[addDays(mon,i)])n++;return n}
 function weekStreak(){const goal=(profile()||{}).days||5;let mon=monday(today()),n=0;if(weekCount(mon)>=goal)n++;for(;;){mon=addDays(mon,-7);if(weekCount(mon)>=goal)n++;else break}return n}
 function habStreak(fn){let d=today(),n=0;if(!fn(logDay(d)))d=addDays(d,-1);while(fn(logDay(d))){n++;d=addDays(d,-1);if(n>999)break}return n}
+const isCre=s=>/creatin/i.test((s&&s.name)||'');
+/* Estimación de saturación muscular (0 a 100% del extra que da la suplementación). Sube 12% de lo que falta por cada día con dosis
+   (≈95% en unas 3 a 4 semanas) y baja 3,5 puntos por día sin tomar (vuelve a la base en unas 4 semanas). Hultman et al., 1996. */
+function creInfo(id){const set={};Object.keys(S.docs).forEach(k=>{if(!/^log_/.test(k))return;const dd=(S.docs[k]||{}).d||{};Object.keys(dd).forEach(x=>{if(((dd[x]||{}).s||{})[id])set[k.slice(4)+'-'+x]=1})});
+  const days=Object.keys(set).sort(),t=today();if(!days.length)return {s:0,n30:0,to90:null,set};
+  let sat=0;for(let d=days[0];d<=t;d=addDays(d,1)){if(set[d])sat+=(100-sat)*.12;else if(d<t)sat=Math.max(0,sat-3.5)}
+  let n30=0;for(let i=0;i<30;i++)if(set[addDays(t,-i)])n30++;
+  let to90=0,x=sat;while(x<90&&to90<60){x+=(100-x)*.12;to90++}
+  return {s:Math.round(sat),n30,to90,set}}
+function jarInfo(id){const j=(profile()||{}).jar;if(!j||!(j.g>0)||!(j.dose>0))return null;const ci=creInfo(id);let used=0;Object.keys(ci.set).forEach(d=>{if(d>=j.start)used++});
+  const left=Math.max(0,j.g-used*j.dose),days=Math.floor(left/j.dose+1e-6);return {g:j.g,dose:j.dose,start:j.start,left,days,low:days<=14}}
 function suppStreak(id){let d=today(),n=0;if(!(logDay(d).s||{})[id])d=addDays(d,-1);while((logDay(d).s||{})[id]){n++;d=addDays(d,-1)}return n}
 function volume(setsByEx){const v={};Object.keys(MUSC).forEach(m=>v[m]=0);setsByEx.forEach(([id,n])=>{const e=ex(id);v[e.m]=(v[e.m]||0)+n;(e.s||[]).forEach(m=>v[m]=(v[m]||0)+n*.5)});return v}
 const plannedVol=()=>{const p=program();if(!p)return null;const a=[];p.days.forEach(d=>d.ex.forEach(e=>a.push([e.exId,e.sets])));return volume(a)};
@@ -1448,6 +1460,7 @@ function render(){HC={};HC2={};
   if(S.mode!=='cargando'&&program()&&(program().rev||0)<12){if(/^fran/.test(program().preset||''))workouts().forEach(w=>{if(w.date<'2026-12-16'&&!w.home&&(w.ex||[]).some(e=>e.exId==='tri_sobre_cabeza')){const n=clone(w);delete n.id;n.ex.forEach(e=>{if(e.exId==='tri_sobre_cabeza')e.exId='tri_sobre_cabeza@2'});put(w.id,n,0)}});saveProgram(p=>{p.rev=12})}
   if(S.mode!=='cargando'&&program()&&(program().rev||0)<13){if(/^fran/.test(program().preset||''))workouts().forEach(w=>{if(w.date==='2026-12-15'&&!w.home&&(w.ex||[]).some(e=>e.exId==='curl_predicador')){const n=clone(w);delete n.id;n.ex.forEach(e=>{if(e.exId==='curl_predicador')e.exId='curl_pred_discos'});put(w.id,n,0)}});saveProgram(p=>{p.rev=13})}
   if(S.mode!=='cargando'&&program()&&(program().rev||0)<14){const mine=/^fran/.test(program().preset||'');if(mine)workouts().forEach(w=>{if(!w.home&&(w.ex||[]).some(e=>e.exId==='hip_thrust')){const n=clone(w);delete n.id;n.ex.forEach(e=>{if(e.exId==='hip_thrust')e.exId='hip_thrust_maq'});put(w.id,n,0)}});saveProgram(p=>{if(mine)p.days.forEach(d=>d.ex.forEach(e=>{if(e.exId==='hip_thrust')e.exId='hip_thrust_maq'}));p.rev=14})}
+  if(S.mode!=='cargando'&&program()&&(program().rev||0)<15){const pf=profile();if(pf){const n=clone(pf);if(Array.isArray(n.supps))n.supps=n.supps.filter(x=>x.id!=='prote');if(/^fran/.test(program().preset||'')&&!n.jar)n.jar={g:1000,dose:5.2,start:'2026-12-21'};put('profile',n,0)}saveProgram(p=>{p.rev=15})}
   if(S.mode!=='cargando'&&program()&&program().days.some(d=>WD.test(d.name)))saveProgram(p=>p.days.forEach(d=>d.name=d.name.replace(WD,'')));
   keepAwake(UI.tab==='session'&&!!active());
   if(UI.tab==='session'&&active()){nav.style.display='none';main.innerHTML=vSession();tickTimer();renderSheet();return}
@@ -1508,7 +1521,8 @@ function vHoy(){
   let h=head(fmtD(t,{weekday:'long',day:'numeric',month:'long'}),p.name?'Hola, '+String(p.name).trim().split(/\s+/)[0]:'Hola');
   let al='';
   {const yc=ydayChecks(),ws=weekState(),yn=fmtD(addDays(t,-1),{weekday:'long'});
-   if(yc.length)al+=`<div class="card pendy"><div class="tag" style="color:var(--bad)">Ayer · ${esc(yn)} · sin anotar</div>${yc.map(c=>c.k==='s'?`<div class="prow"><span class="grow"><b>${c.id==='prote'?'¿Proteína en 3 comidas?':'¿Tomaste la '+esc(c.name.split(' ')[0].toLowerCase())+'?'}</b></span><button class="btn sm" data-a="ysup" data-v="${esc(c.id)}" data-y="1">Sí</button><button class="btn sm" data-a="ysup" data-v="${esc(c.id)}" data-y="0">No</button></div>`:`<div class="prow"><span class="grow"><b>¿Entrenaste?</b><span class="small muted">${c.miss===2?'Ya van dos días sin ir esta semana':'Van '+c.miss+' días sin ir esta semana'}</span></span><button class="btn sm" data-a="ywk" data-y="1">Sí</button><button class="btn sm" data-a="ywk" data-y="0">No</button></div>`).join('')}</div>`;
+   {const cs=supps().find(isCre),jr=cs?jarInfo(cs.id):null;if(jr&&jr.low)al+=`<div class="alert soft"><b>${jr.days<=0?'Se te terminó la creatina':'Te queda creatina para '+jr.days+(jr.days===1?' día':' días')}</b><span>${jr.days<=0?'Según lo que marcaste, el pote ya está vacío.':'Quedan unos '+fmtK(jr.left)+' g en el pote. Comprá otro para no cortar.'}</span><div class="row"><button class="btn sm" data-a="jar">Abrí un pote nuevo</button></div></div>`}
+    if(yc.length)al+=`<div class="card pendy"><div class="tag" style="color:var(--bad)">Ayer · ${esc(yn)} · sin anotar</div>${yc.map(c=>c.k==='s'?`<div class="prow"><span class="grow"><b>${'¿Tomaste la '+esc(c.name.split(' ')[0].toLowerCase())+'?'}</b></span><button class="btn sm" data-a="ysup" data-v="${esc(c.id)}" data-y="1">Sí</button><button class="btn sm" data-a="ysup" data-v="${esc(c.id)}" data-y="0">No</button></div>`:`<div class="prow"><span class="grow"><b>¿Entrenaste?</b><span class="small muted">${c.miss===2?'Ya van dos días sin ir esta semana':'Van '+c.miss+' días sin ir esta semana'}</span></span><button class="btn sm" data-a="ywk" data-y="1">Sí</button><button class="btn sm" data-a="ywk" data-y="0">No</button></div>`).join('')}</div>`;
    if(!act&&pr&&!attended()[t]&&Object.keys(attended()).length){if(ws.behind)al+=`<div class="alert soft"><b>Esta semana ya no llegás a los ${ws.goal}</b><div class="small">Llevás ${ws.wc} y ${ws.av===0?'no quedan días':ws.av===1?'queda 1 día':'quedan '+ws.av+' días'}. ${ws.av?esc(pushLine(t)):'El lunes arrancás de cero.'}</div></div>`;
      else if(ws.tight)al+=`<div class="alert soft"><b>Sin margen: tenés que ir ${ws.av===1?'hoy':'todos los días que quedan'}</b><div class="small">Llevás ${ws.wc} de ${ws.goal} y ${ws.av===1?'queda 1 día':'quedan '+ws.av+' días'}.</div></div>`}}
   if(act){
@@ -1539,8 +1553,8 @@ function vHoy(){
   h+=`<div class="grid2"><div class="card"><div class="row between"><div><h3>Esta semana</h3><div class="small muted">${(()=>{const rem=goal-wc,left=availDays();return rem<=0?'Objetivo de '+goal+' días cumplido':left>=rem?'Faltan '+rem+' · quedan '+left+(left===1?' día':' días'):(left?'Llegás a '+(wc+left)+' como máximo':'Semana cerrada con '+wc)})()}</div></div>${ring(wc,goal)}</div>${weekStrip()}
     ${!attended()[t]&&!act?'<button class="lnk" data-a="manual">Fui hoy y no lo anoté</button>':''}</div>`;
   h+=`<div class="card"><div class="row between"><h3>Hábitos de hoy</h3><div class="row"><button class="btn sm ghost" data-a="yday">Ayer</button><button class="btn sm ghost" data-a="tab" data-v="perfil">Editar</button></div></div>`;
-  supps().forEach(s=>{const on=(ld.s||{})[s.id],st=suppStreak(s.id);h+=`<button class="sup ${on?'on':''}" data-a="supp" data-v="${esc(s.id)}" aria-pressed="${on?'true':'false'}"><span class="box">${on?ICON.check:''}</span><span class="grow"><span class="t" style="font-weight:600">${esc(s.name)}</span> <span class="muted" style="white-space:nowrap">${esc(s.dose||'')}</span></span><span class="num stk">${st?st+' d':''}</span></button>`});
-  if(!supps().some(s=>/prote/i.test(s.name||''))){const st=habStreak(d=>d.pr);h+=`<button class="sup ${ld.pr?'on':''}" data-a="habpr" aria-pressed="${ld.pr?'true':'false'}"><span class="box">${ld.pr?ICON.check:''}</span><span class="grow"><span class="t" style="font-weight:600">Proteína</span><br><span class="small muted">En cada comida de hoy</span></span><span class="num stk">${st?st+' d':''}</span></button>`}
+  supps().forEach(s=>{const on=(ld.s||{})[s.id],cre=isCre(s),ci=cre?creInfo(s.id):null,jr=cre?jarInfo(s.id):null,st=cre?0:suppStreak(s.id);h+=`<button class="sup ${on?'on':''}" data-a="supp" data-v="${esc(s.id)}" aria-pressed="${on?'true':'false'}"><span class="box">${on?ICON.check:''}</span><span class="grow"><span class="t" style="font-weight:600">${esc(s.name)}</span> <span class="muted" style="white-space:nowrap">${esc(s.dose||'')}</span>${cre?`<br><span class="small muted">${ci.n30} de los últimos 30 días${jr?' · quedan '+fmtK(jr.left)+' g ('+jr.days+' días)':''}</span>`:''}</span><span class="num stk">${cre?ci.s+'%':st?st+' d':''}</span></button>`;
+    if(cre)h+=`<div class="cresat"><div class="bar"><i style="width:${ci.s}%;background:${ci.s>=90?'var(--good)':ci.s>=60?'var(--warn)':'var(--bad)'}"></i></div><div class="small muted">Saturación muscular estimada: ${ci.s>=90?'a tope. Un día sin tomar baja unos 3 puntos':ci.s>0?'faltan unos '+ci.to90+' días seguidos para llegar al tope':'empieza a subir con la primera dosis'}.</div></div>`});
   if(new Date().getHours()>=18){const pend=supps().filter(s=>!(ld.s||{})[s.id]);if(pend.length)h+=`<div class="note" style="color:var(--bad)"><b style="color:var(--bad)">Todavía no marcaste ${esc(pend.map(s=>s.name.split(' ')[0].toLowerCase()).join(' ni '))} hoy.</b> Tomala ahora, no la dejes para mañana.</div>`}
   if(logDay(today()).sw)h+=slRow();
   {let wk=0,kc=0;for(let i=0;i<7;i++){const l=logDay(addDays(monday(t),i));wk+=l.cd||0}const ta=acts(t).filter(a=>a.s!=='pesas');
@@ -1884,7 +1898,7 @@ function vProgreso(){
     ${w.fat!=null?`<div class="li"><span class="grow">Cansancio promedio</span><span class="num" style="font-size:17px">${fmtN(Math.round(w.fat*10)/10)} / 5</span></div>`:''}
     ${w.over>=60?`<div class="li"><span class="grow">Descanso de más</span><span class="num" style="font-size:17px">${Math.round(w.over/60)} min</span></div>`:''}
     ${w.sl!=null?`<div class="li"><span class="grow">Sueño promedio</span><span class="num" style="font-size:17px">${fmtN(Math.round(w.sl*10)/10)} h</span></div>`:''}
-    <div class="li"><span class="grow">Creatina · proteína</span><span class="num" style="font-size:17px">${w.cr} · ${w.pr} de 7</span></div>
+    <div class="li"><span class="grow">Creatina</span><span class="num" style="font-size:17px">${w.cr} de 7</span></div>
     ${w.cd?`<div class="li"><span class="grow">Deporte y cardio${Object.keys(w.sp).length?'<br><span class="small muted">'+esc(Object.keys(w.sp).map(k=>k+' '+w.sp[k]+' min').join(' · '))+'</span>':''}</span><span class="num" style="font-size:17px">${w.cd} min</span></div>`:''}${w.kc?`<div class="li"><span class="grow">Calorías activas por día</span><span class="num" style="font-size:17px">${Math.round(w.kc)}</span></div>`:''}</div></div>`}
   r+=`<div class="card"><h3>Asistencia</h3>${calendar()}</div>`;f=`<div class="card"><h3>Series de esta semana</h3>${volBars(weekVol(),'Lo que ya registraste esta semana.')}</div>`+f;
   const ids={},hmP=atHome();ws.forEach(w=>!!w.home===hmP&&(w.ex||[]).forEach(e=>{if(e.sets&&e.sets.some(q=>q[1]>0))ids[e.exId]=(ids[e.exId]||0)+1}));
@@ -1956,7 +1970,7 @@ function vPerfil(){
   h+=`<div class="card"><div class="row between"><h3>Gimnasio y pase libre</h3>${gi&&gi.left!=null?`<span class="chip ${gi.left<=7?'warn':'good'}">${gi.left<0?'Vencido':gi.left===0?'Vence hoy':'Quedan '+gi.left+(gi.left===1?' día':' días')}</span>`:''}</div><div class="small muted">${g.name?esc(g.name):'Sin gimnasio cargado'}${g.until?' · pase libre hasta el '+fmtD(g.until,{day:'numeric',month:'long',year:'numeric'}):''}</div><button class="btn sm" data-a="renew">Cambiar gimnasio o fecha</button></div>`;
   h+=`<div class="card"><h3>Nutrición</h3>${bw!=null?`<div class="tiles" style="grid-template-columns:1fr 1fr"><div class="tile"><div class="num">${Math.round(bw*1.6)}–${Math.round(bw*2.2)}</div><div class="lbl">g de proteína / día</div></div><div class="tile"><div class="num">3–5</div><div class="lbl">g de creatina / día</div></div></div><div class="small muted">Proteína: 1,6 a 2,2 g por kg de peso. Creatina: monohidrato, a cualquier hora.</div>`:'<div class="muted">Cargá tu peso corporal en Hoy y te calculo la proteína diaria.</div>'}
     <details class="more"><summary>Cómo usar estos números</summary><div class="small muted">Para ganar músculo sin sumar grasa de más, apuntá a subir entre 0,25% y 0,5% de tu peso por semana. La creatina funciona por acumulación: lo que importa es tomarla todos los días, incluso los que no entrenás. La hora no cambia el resultado. Son referencias generales, no un plan médico.</div></details></div>`;
-  h+=`<div class="card"><h3>Suplementos</h3><div class="list">${supps().map(s=>`<div class="li"><span class="grow"><span class="t">${esc(s.name)}</span> <span class="muted">${esc(s.dose||'')}</span><br><span class="small muted">${esc(s.note||'')}</span></span><button class="btn sm ghost danger" data-a="suppdel" data-v="${esc(s.id)}">Quitar</button></div>`).join('')||'<div class="muted">Sin suplementos.</div>'}</div>
+  h+=`<div class="card"><h3>Suplementos</h3><div class="list">${supps().map(s=>`<div class="li"><span class="grow"><span class="t">${esc(s.name)}</span> <span class="muted">${esc(s.dose||'')}</span><br><span class="small muted">${esc(s.note||'')}</span></span><button class="btn sm ghost danger" data-a="suppdel" data-v="${esc(s.id)}">Quitar</button></div>`).join('')||'<div class="muted">Sin suplementos.</div>'}${(()=>{const cs=supps().find(isCre);if(!cs)return '';const jr=jarInfo(cs.id);return `<div class="li"><span class="grow"><span class="t">Pote de creatina</span><br><span class="small muted">${jr?'Quedan unos '+fmtK(jr.left)+' g de '+fmtK(jr.g)+' · alcanza para '+jr.days+' días':'Cargalo para que te avise cuando quede poco'}</span></span><button class="btn sm ghost" data-a="jar">${jr?'Cambiar':'Cargar'}</button></div>`})()}</div>
     <div class="row wrapx"><input class="inp grow" id="sp-name" placeholder="Nombre (ej: proteína)" aria-label="Nombre del suplemento" style="min-width:140px"><input class="inp" id="sp-dose" placeholder="Dosis" aria-label="Dosis" style="width:110px"><button class="btn" data-a="suppadd">Agregar</button></div></div>`;
   h+=cfg()?`<div class="card"><h3>Sincronización</h3><div class="small muted">${S.mode==='sync'&&!S.err?'Conectado. Tus datos se guardan en tu planilla de Google y se ven igual en todos tus dispositivos.':'Sin conexión en este momento. Lo que cargues queda guardado acá y se sube cuando vuelva la señal.'}</div>
     <div class="row wrapx"><button class="btn sm" data-a="copycode">Copiar código para otro dispositivo</button><button class="btn sm" data-a="export">Copiar respaldo</button><button class="btn sm ghost danger" data-a="disconnect">Desconectar</button></div></div>`
@@ -1972,7 +1986,7 @@ function countUp(root){if(STILL)return;root.querySelectorAll('.tile .num').forEa
 function renderSheet(){
   const el=$('#sheet'),s=UI.sheet;
   if(!s){el.innerHTML='';return}
-  const body={tech:shTech,pick:shPick,editday:shEditDay,gen:shGen,confirm:shConfirm,summary:shSummary,pain:shPain,measure:shMeasure,activity:shActivity,yday:shYday,adapt:shAdapt,feel:shFeel,go:shGo,exopts:shExOpts,queue:shQueue,eqv:shEqv,xnote:shXnote,week:shWeek,photo:shPhoto,phase:shPhase,fatigue:shFatigue,renew:shRenew,workout:shWorkout,pickday:shPickDay}[s.t](s);
+  const body={tech:shTech,pick:shPick,editday:shEditDay,gen:shGen,confirm:shConfirm,summary:shSummary,pain:shPain,measure:shMeasure,activity:shActivity,yday:shYday,adapt:shAdapt,feel:shFeel,go:shGo,exopts:shExOpts,queue:shQueue,jar:shJar,eqv:shEqv,xnote:shXnote,week:shWeek,photo:shPhoto,phase:shPhase,fatigue:shFatigue,renew:shRenew,workout:shWorkout,pickday:shPickDay}[s.t](s);
   el.innerHTML=`<div class="ov ${({confirm:1,pain:1,feel:1,fatigue:1,go:1,exopts:1,renew:1,activity:1,yday:1})[s.t]?'mid':''}" data-a="ovclose"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(body.title)}"><div class="sh"><h2>${esc(body.title)}</h2><button class="x" data-a="close" aria-label="Cerrar">${ICON.x}</button></div><div class="sb">${body.html}</div></div></div>`;
   startFig();
 }
@@ -2045,6 +2059,10 @@ function shGo(st){if(st.home==null){const n=new Date(),g=n.getDay();st.home=!win
     <div class="seg grip" style="background:var(--surface2)"><button class="${st.home?'':'on'}" data-a="where" data-v="g">En el gimnasio</button><button class="${st.home?'on':''}" data-a="where" data-v="h">En casa</button></div>
     ${st.closed&&st.home?`<div class="small" style="color:var(--warn,var(--accent))">A esta hora el gimnasio está cerrado: te lo dejo en casa.</div>`:''}${st.home?`<div class="small muted">Cambio las máquinas y poleas por ejercicios con barra, mancuernas y banco. El peso es opcional y se guarda aparte: no toca tus marcas ni los objetivos del gimnasio.</div><div class="small">${homeEx(d.ex).map(e=>esc(dnm(ex(e.exId).n)[0])).join(' · ')}</div>`:''}
     <div class="row"><button class="btn grow" data-a="close">Todavía no</button><button class="btn grow primary" data-a="go">Empezar</button></div>`}}
+function shJar(){const j=(profile()||{}).jar||{};return {title:'Pote de creatina',html:`<div class="small muted">Cada día que marcás la creatina descuenta una dosis. Te aviso cuando queden 14 días o menos.</div>
+  <div class="field"><label for="jar-g">Gramos del pote nuevo</label><input class="inp" id="jar-g" inputmode="decimal" value="${esc(fmtN(j.g||1000))}"></div>
+  <div class="field"><label for="jar-d">Gramos por dosis</label><input class="inp" id="jar-d" inputmode="decimal" value="${esc(fmtN(j.dose||5))}"></div>
+  <button class="btn primary block" data-a="jarok">Empiezo este pote hoy</button>`}}
 function shQueue(){const a=active(),cur=a.ex.findIndex(e=>e.sets.some(x=>!x.done)),c0=cur>0&&a.ex[cur-1].ss?cur-1:cur,skip=c0>=0&&a.ex[c0].ss?[c0,c0+1]:[c0];let rows='',dn=0;
   a.ex.forEach((e,i)=>{if(e.sets.every(x=>x.done)){dn++;return}if(skip.includes(i)||(i>0&&a.ex[i-1].ss))return;const d=ex(e.exId),b=e.ss&&a.ex[i+1]?ex(a.ex[i+1].exId):null,k=e.sets.filter(x=>x.done).length;
     rows+=`<div class="li"><span class="grow" style="min-width:0"><span class="t one" style="display:block">${esc(dnm(d.n)[0])}${b?' + '+esc(dnm(b.n)[0]):''}</span><span class="small muted">${b?'Superserie · '+e.sets.length+' vueltas':esc(d.eq)+' · '+e.sets.length+' × '+e.lo+'–'+e.hi}${k?' · '+k+' hechas':''}</span></span><button class="btn sm" data-a="now" data-e="${i}">Hacer ahora</button></div>`});
@@ -2153,7 +2171,7 @@ const ACT={
   disconnect(){UI.sheet={t:'confirm',title:'¿Desconectar este dispositivo?',text:'Los datos quedan guardados en tu planilla. Este dispositivo deja de sincronizar hasta que pegues el código otra vez.',ok:'Desconectar',danger:true,fn(){localStorage.removeItem(CFG);S.col=null;S.mode='local';S.since=0;S.synced=false;saveLocal();render()}};renderSheet()},
   onboard(){
     const name=$('#ob-name').value.trim()||'',bw=num($('#ob-bw').value),h=num($('#ob-h').value),dv=$('#ob-days').value,days=dv==='fran'?5:+dv,focus=$('#ob-focus').value;
-    put('profile',{v:4,name,height:h,days,bar:20,goal:'musculo',created:today(),supps:[{id:'creatina',name:'Creatina monohidrato',dose:'5 g',note:'Todos los días, a cualquier hora'},{id:'prote',name:'Proteína en 3 comidas',dose:'',note:'Carne, pollo, huevos, lácteos o legumbres en 3 comidas del día'}]},0);
+    put('profile',{v:4,name,height:h,days,bar:20,goal:'musculo',created:today(),supps:[{id:'creatina',name:'Creatina monohidrato',dose:'5 g',note:'Todos los días, a cualquier hora'}]},0);
     put('program',dv==='fran'?presetProgram('franopt',0):genProgram(days,focus,0),0);
     if(bw)setLogDay(today(),d=>d.bw=bw);
     UI.tab='hoy';render();
@@ -2170,6 +2188,8 @@ const ACT={
   minimize(){UI.tab='hoy';render()},
   viewlist(){UI.sheet=null;renderSheet();UI.listView=1;render()},
   queue(){UI.sheet={t:'queue'};renderSheet()},
+  jar(){UI.sheet={t:'jar'};renderSheet()},
+  jarok(){const g=num($('#jar-g').value),d=num($('#jar-d').value);if(!(g>0)||!(d>0)){toast('Poné los gramos del pote y de la dosis');return}const p=clone(profile());p.jar={g,dose:d,start:today()};put('profile',p);UI.sheet=null;renderSheet();toast('Pote nuevo cargado');render()},
   slow(el){const a=clone(active()),e=a.ex[+el.dataset.e];if(e.slow){delete e.slow}else{e.slow=1;e.sets.forEach(x=>{delete x.g;delete x.gw;delete x.gr;if(!x.done&&x.auto){x.w='';delete x.auto}})}saveActive(a,true);toast(e.slow?'Anotado: lento y con menos peso. No cuenta como retroceso':'Vuelve a contar normal');keepScroll(render)},
   theme(el){try{localStorage.setItem('gym.theme',el.dataset.v)}catch(e){}themeApply();render()},
   tipok(el){try{const t=tipSeen();t[el.dataset.v]=1;localStorage.setItem('gym.tips',JSON.stringify(t))}catch(e){}keepScroll(render)},
@@ -2277,7 +2297,7 @@ const ACT={
   habpr(){setLogDay(today(),d=>{if(d.pr)delete d.pr;else d.pr=1});render()},
   hab(el){const k=el.dataset.k,v=+el.dataset.v;setLogDay(today(),d=>{let x=d[k];if(k==='sl'){x=x?x+v:(v>0?7:6.5);x=Math.max(0,Math.min(14,x))}else{x=Math.max(0,Math.min(300,(x||0)+v))}if(x)d[k]=x;else delete d[k]});const r=$('#sl-row');if(k==='sl'&&r){r.outerHTML=slRow();return}render()},
   yday(){UI.sheet={t:'yday'};renderSheet()},
-  ysup(el){const id=el.dataset.v,yes=el.dataset.y==='1';setLogDay(addDays(today(),-1),d=>{if(yes){d.s=d.s||{};d.s[id]=1}else{d.sx=d.sx||{};d.sx[id]=1}});toast(yes?'Anotada. La racha sigue.':'Anotado que no. Hoy no la saltees.');render()},
+  ysup(el){const id=el.dataset.v,yes=el.dataset.y==='1';setLogDay(addDays(today(),-1),d=>{if(yes){d.s=d.s||{};d.s[id]=1}else{d.sx=d.sx||{};d.sx[id]=1}});toast(yes?'Anotada.':'Anotado que no. Hoy no la saltees.');render()},
   ywk(el){const yes=el.dataset.y==='1',y=addDays(today(),-1);if(yes){const t=pdate(y).getTime()+12*36e5;put('w_'+t,{date:y,start:t,end:t,dayName:'Asistencia',manual:true,ex:[]},0);toast('Asistencia de ayer registrada')}else{setLogDay(y,d=>{d.nt=1});toast('Anotado. '+pushLine(today()))}render()},
   adaptsee(){const ap=adaptPlan();if(!ap)return;UI.sheet={t:'adapt',plan:ap};renderSheet()},
   adaptok(){const ap=UI.sheet.plan;saveProgram(p=>{p.adapt={week:monday(today()),days:ap.days}});UI.sheet=null;renderSheet();toast('Semana adaptada lista');render()},
